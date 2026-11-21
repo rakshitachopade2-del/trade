@@ -1,0 +1,46 @@
+{
+  "pack_type": "public_source_reference_pack",
+  "checked_at": "2026-11-01T18:03:37.642721+05:30",
+  "sample_session": "2026-10-30",
+  "automatic_updates": false,
+  "candles_included": false,
+  "real_data_coverage_validated": false,
+  "sources": [
+    {
+      "role": "options_contract_master",
+      "source_url": "https://nsearchives.nseindia.com/content/fo/NSE_FO_contract_30102026.csv.gz",
+      "local_basename": "NSE_FO_contract_30102026.csv.gz",
+      "sha256": "075235b05f0187ed831931daebf8d110ea7927573ae16b475621b65efb580117",
+      "size_bytes": 1794320,
+      "research_acquired_at": "2026-11-01T12:26:52.189005+00:00",
+      "snapshot_date": "2026-10-30",
+      "http_last_modified": "Fri, 30 Oct 2026 13:02:03 GMT",
+      "original_included_in_pack": false
+    },
+    {
+      "role": "options_bhavcopy",
+      "source_url": "https://nsearchives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv.zip",
+      "local_basename": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv.zip",
+      "sha256": "99da5162c5e18aa4f79183a0c546780d07d5c1dedfbbcb5f1a0fbf55af28158b",
+      "size_bytes": 1066684,
+      "research_acquired_at": "2026-11-01T12:28:01.766320+00:00",
+      "snapshot_date": "2026-10-30",
+      "http_last_modified": "Fri, 30 Oct 2026 13:50:32 GMT",
+      "original_included_in_pack": false
+    },
+    {
+      "role": "quarterly_filing",
+      "source_url": "https://www.infosys.com/investors/reports-filings/quarterly-results/2026-2027/q2/documents/q2-and-h1-fy27-financial-results-auditorsreports.pdf",
+      "local_basename": "INFY_Q2_FY27_results.pdf",
+      "sha256": "3a0a99c7f4e2de47058349702282557a3456e99ec2f561aabd4ca64188105b90",
+      "size_bytes": 1107041,
+      "research_acquired_at": "2026-11-01T12:30:08.317754+00:00",
+      "quarter_end": "2026-09-30",
+      "publication_date": "2026-10-23",
+      "publication_precision": "date_only",
+      "exact_dissemination_timestamp": null,
+      "original_included_in_pack": false
+    }
+  ],
+  "local_retention_permission_assessment": "Not established by public availability; confirm source-specific permitted use before persistent application intake."
+}

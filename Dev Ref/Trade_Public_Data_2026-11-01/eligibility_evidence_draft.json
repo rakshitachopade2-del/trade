@@ -1,0 +1,38 @@
+[
+  {
+    "symbol": "INFY",
+    "document": "NSE_FO_contract_30102026.csv.gz",
+    "sha256": "075235b05f0187ed831931daebf8d110ea7927573ae16b475621b65efb580117",
+    "effective_date": "2026-10-30",
+    "instrument_type": "stock_option",
+    "contract_row": "Decompressed CSV line 45673, header line 1; FinInstrmId 104808; OPTSTK. Corroborating 2026-10-30 bhavcopy line 24193. Retrospective snapshot only.",
+    "review": {
+      "confirmed": false,
+      "reference": null
+    }
+  },
+  {
+    "symbol": "RELIANCE",
+    "document": "NSE_FO_contract_30102026.csv.gz",
+    "sha256": "075235b05f0187ed831931daebf8d110ea7927573ae16b475621b65efb580117",
+    "effective_date": "2026-10-30",
+    "instrument_type": "stock_option",
+    "contract_row": "Decompressed CSV line 60046, header line 1; FinInstrmId 125987; OPTSTK. Corroborating 2026-10-30 bhavcopy line 17995. Retrospective snapshot only.",
+    "review": {
+      "confirmed": false,
+      "reference": null
+    }
+  },
+  {
+    "symbol": "HDFCBANK",
+    "document": "NSE_FO_contract_30102026.csv.gz",
+    "sha256": "075235b05f0187ed831931daebf8d110ea7927573ae16b475621b65efb580117",
+    "effective_date": "2026-10-30",
+    "instrument_type": "stock_option",
+    "contract_row": "Decompressed CSV line 40798, header line 1; FinInstrmId 97526; OPTSTK. Corroborating 2026-10-30 bhavcopy line 25680. Retrospective snapshot only.",
+    "review": {
+      "confirmed": false,
+      "reference": null
+    }
+  }
+]
