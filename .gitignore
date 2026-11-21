@@ -10,14 +10,3 @@ __pycache__/
 .ruff_cache/
 .coverage
 *.egg-info/
-
-# Credentials and private research records
-.env
-.env.*
-!.env.example
-private-data/
-*.sqlite
-*.sqlite3
-*.db
-*.log
-.DS_Store

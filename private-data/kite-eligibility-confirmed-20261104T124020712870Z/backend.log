@@ -1,0 +1,13 @@
+INFO:     Started server process [63237]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:61502 - "GET /api/data-coverage HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61522 - "GET /api/data-coverage HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61554 - "GET /api/demo HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61553 - "GET /api/data-coverage HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61556 - "GET /api/replay?as_of=2026-10-30T09%3A35%3A00%2B05%3A30 HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [63237]

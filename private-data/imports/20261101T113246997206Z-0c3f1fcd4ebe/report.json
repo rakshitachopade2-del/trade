@@ -1,0 +1,156 @@
+{
+  "schema_version": "intake-run-v1",
+  "coverage": {
+    "schema_version": "coverage-v1",
+    "parser_version": "local-intake-v1",
+    "status": "partial",
+    "dataset_id": "local-sample",
+    "dataset_nature": "user_import",
+    "source_label": null,
+    "session_date": "2026-10-30",
+    "imported_at": "2026-11-01T11:32:46.997206Z",
+    "stock_count": 3,
+    "benchmark": "NIFTY50",
+    "series": [
+      {
+        "symbol": "INFY",
+        "instrument_type": "equity",
+        "expected": 9,
+        "present": 0,
+        "missing": [
+          "09:15",
+          "09:20",
+          "09:25",
+          "09:30",
+          "09:35",
+          "09:40",
+          "09:45",
+          "09:50",
+          "09:55"
+        ],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      },
+      {
+        "symbol": "RELIANCE",
+        "instrument_type": "equity",
+        "expected": 9,
+        "present": 0,
+        "missing": [
+          "09:15",
+          "09:20",
+          "09:25",
+          "09:30",
+          "09:35",
+          "09:40",
+          "09:45",
+          "09:50",
+          "09:55"
+        ],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      },
+      {
+        "symbol": "HDFCBANK",
+        "instrument_type": "equity",
+        "expected": 9,
+        "present": 0,
+        "missing": [
+          "09:15",
+          "09:20",
+          "09:25",
+          "09:30",
+          "09:35",
+          "09:40",
+          "09:45",
+          "09:50",
+          "09:55"
+        ],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      },
+      {
+        "symbol": "NIFTY50",
+        "instrument_type": "spot_index",
+        "expected": 9,
+        "present": 0,
+        "missing": [
+          "09:15",
+          "09:20",
+          "09:25",
+          "09:30",
+          "09:35",
+          "09:40",
+          "09:45",
+          "09:50",
+          "09:55"
+        ],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      }
+    ],
+    "membership": [
+      {
+        "symbol": "INFY",
+        "level": "unknown",
+        "dated_review": false
+      },
+      {
+        "symbol": "RELIANCE",
+        "level": "unknown",
+        "dated_review": false
+      },
+      {
+        "symbol": "HDFCBANK",
+        "level": "unknown",
+        "dated_review": false
+      }
+    ],
+    "universe_count": 0,
+    "list_duplicates": 0,
+    "unmapped_symbols": 0,
+    "invalid_rows": 0,
+    "outside_window": 0,
+    "duplicate_rows": 0,
+    "schema_valid": true,
+    "source_review": "pending",
+    "session_review": "pending",
+    "price_adjustment": "unknown",
+    "source_dates_known": false,
+    "retention": "unresolved",
+    "filing": {
+      "status": "not_imported",
+      "symbol": null,
+      "publication_precision": "unknown",
+      "reconciliation": "unreviewed",
+      "figures_present": 0,
+      "source_known": false
+    },
+    "gaps": [
+      "adjustment_unknown",
+      "eligibility_review_pending",
+      "filing_missing",
+      "missing_bars",
+      "retention_pending",
+      "session_review_pending",
+      "source_dates_unknown",
+      "source_review_pending",
+      "source_unknown",
+      "stock_list_missing"
+    ]
+  },
+  "provenance": {
+    "run_id": "20261101T113246997206Z-0c3f1fcd4ebe",
+    "first_observed_at": "2026-11-01T11:32:46.997206+00:00",
+    "parser_version": "local-intake-v1",
+    "files": {},
+    "claimed_acquired": null,
+    "manifest": null,
+    "observation_scope": "This run obtained these bytes at first_observed_at. No historical availability is inferred."
+  },
+  "diagnostics": []
+}

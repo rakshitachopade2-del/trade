@@ -1,0 +1,45 @@
+{
+  "command": [
+    "/Users/rakshitchopade/Downloads/Trade_Milestone_1_Starter/trade/.venv/bin/python",
+    "-m",
+    "backend.app.intake",
+    "/Users/rakshitchopade/Downloads/Trade_Milestone_1_Starter/trade/private-data/kite-eligibility-confirmed-20261104T124020712870Z/input",
+    "--output-root",
+    "/Users/rakshitchopade/Downloads/Trade_Milestone_1_Starter/trade/private-data/kite-eligibility-confirmed-20261104T124020712870Z/imports"
+  ],
+  "exit_code": 1,
+  "report_path": "/Users/rakshitchopade/Downloads/Trade_Milestone_1_Starter/trade/private-data/kite-eligibility-confirmed-20261104T124020712870Z/imports/20261104T124021809148Z-4c49bd8c9e95/report.json",
+  "imported_at": "2026-11-04T12:40:21.809148Z",
+  "status": "partial",
+  "accepted_bars": {
+    "INFY": 9,
+    "RELIANCE": 9,
+    "HDFCBANK": 9,
+    "NIFTY50": 9
+  },
+  "membership": [
+    {
+      "symbol": "INFY",
+      "level": "supporting_evidence",
+      "dated_review": true
+    },
+    {
+      "symbol": "RELIANCE",
+      "level": "supporting_evidence",
+      "dated_review": true
+    },
+    {
+      "symbol": "HDFCBANK",
+      "level": "supporting_evidence",
+      "dated_review": true
+    }
+  ],
+  "gaps": [
+    "adjustment_unknown",
+    "filing_missing",
+    "session_review_pending",
+    "source_review_pending"
+  ],
+  "all_bars_unchanged": true,
+  "prior_files_preserved": 26
+}

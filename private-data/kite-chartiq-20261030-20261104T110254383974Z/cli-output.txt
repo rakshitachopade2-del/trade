@@ -1,0 +1,18 @@
+Data coverage: partial
+Nature: user_import
+Dataset: kite-chartiq-20261030; session: 2026-10-30
+Imported: 2026-11-04T11:03:13.400608+00:00
+Source: Kite ChartIQ manual CSV export; review: pending; adjustment: unknown
+Schema valid: True; normal-session review: pending; retention: permitted
+Universe: 3; list duplicates: 0; unmapped list symbols: 0
+Separate from synthetic research. Coverage does not establish source accuracy, historical availability or profitable trading.
+INFY (equity): 9/9; missing starts: none; duplicate rows: 0; outside sample: 0
+RELIANCE (equity): 9/9; missing starts: none; duplicate rows: 0; outside sample: 0
+HDFCBANK (equity): 9/9; missing starts: none; duplicate rows: 0; outside sample: 0
+NIFTY50 (spot_index): 9/9; missing starts: none; duplicate rows: 0; outside sample: 0
+INFY membership: user_assertion; dated manual review: False
+RELIANCE membership: user_assertion; dated manual review: False
+HDFCBANK membership: user_assertion; dated manual review: False
+Filing: not_imported; publication: unknown; transcription: unreviewed
+Gaps: adjustment_unknown, eligibility_review_pending, filing_missing, session_review_pending, source_review_pending
+Report: /Users/rakshitchopade/Downloads/Trade_Milestone_1_Starter/trade/private-data/kite-chartiq-20261030-20261104T110254383974Z/imports/20261104T110313400608Z-4ec8a7f608b0/report.json

@@ -1,0 +1,108 @@
+{
+  "recorded_at": "2026-11-04T12:40:20.712870+00:00",
+  "owner_confirmation_date": "2026-11-04",
+  "owner_message": "Yeah, I confirm that they are correct.",
+  "scope": "Manual confirmation of the three presented dated stock-option matches only. Does not confirm price adjustment, source/session reviews, filing evidence, liquidity, ban status or historical application availability.",
+  "previous_input_directory": "/Users/rakshitchopade/Downloads/Trade_Milestone_1_Starter/trade/private-data/kite-chartiq-20261030-20261104T110254383974Z/input",
+  "previous_review_packet": "/Users/rakshitchopade/Downloads/Trade_Milestone_1_Starter/trade/private-data/eligibility-review-20261030-20261104T115356935998Z",
+  "official_url": "https://nsearchives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv.zip",
+  "archive_sha256": "99da5162c5e18aa4f79183a0c546780d07d5c1dedfbbcb5f1a0fbf55af28158b",
+  "csv_sha256": "032c95541aa0dcef0770818b87d5d33d415da5010a13410dc243dc466781c706",
+  "reviewed_rows": [
+    {
+      "trade_date": "2026-10-30",
+      "symbol": "INFY",
+      "option_type": "CE",
+      "expiry": "2026-11-23",
+      "actual_expiry": "2026-11-23",
+      "strike": "1200.00",
+      "contract_id": "104808",
+      "contract_name": "INFY26NOV1200CE",
+      "exchange_instrument_type": "STO",
+      "csv_filename": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+      "csv_line_1based_including_header": 24193,
+      "data_row_1based_excluding_header": 24192,
+      "source_pack_match": true,
+      "review": {
+        "confirmed": false,
+        "reference": null
+      }
+    },
+    {
+      "trade_date": "2026-10-30",
+      "symbol": "RELIANCE",
+      "option_type": "CE",
+      "expiry": "2026-11-23",
+      "actual_expiry": "2026-11-23",
+      "strike": "1200.00",
+      "contract_id": "125987",
+      "contract_name": "RELIANCE26NOV1200CE",
+      "exchange_instrument_type": "STO",
+      "csv_filename": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+      "csv_line_1based_including_header": 17995,
+      "data_row_1based_excluding_header": 17994,
+      "source_pack_match": true,
+      "review": {
+        "confirmed": false,
+        "reference": null
+      }
+    },
+    {
+      "trade_date": "2026-10-30",
+      "symbol": "HDFCBANK",
+      "option_type": "CE",
+      "expiry": "2026-11-23",
+      "actual_expiry": "2026-11-23",
+      "strike": "700.00",
+      "contract_id": "97526",
+      "contract_name": "HDFCBANK26NOV700CE",
+      "exchange_instrument_type": "STO",
+      "csv_filename": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+      "csv_line_1based_including_header": 25680,
+      "data_row_1based_excluding_header": 25679,
+      "source_pack_match": true,
+      "review": {
+        "confirmed": false,
+        "reference": null
+      }
+    }
+  ],
+  "new_evidence": [
+    {
+      "symbol": "INFY",
+      "document": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+      "sha256": "032c95541aa0dcef0770818b87d5d33d415da5010a13410dc243dc466781c706",
+      "effective_date": "2026-10-30",
+      "instrument_type": "stock_option",
+      "contract_row": "CSV line 24193 (header line 1); FinInstrmId 104808; FinInstrmTp STO; INFY26NOV1200CE; TradDt 2026-10-30; retrospective final bhavcopy.",
+      "review": {
+        "confirmed": true,
+        "reference": "Owner confirmation in chat dated 4 November 2026: \"Yeah, I confirm that they are correct.\" Recorded 2026-11-04T12:40:20.712870+00:00. Refers to the three displayed NSE final bhavcopy matches in eligibility-review-20261030-20261104T115356935998Z/REVIEW.md; retrospective evidence for 30 October 2026 only."
+      }
+    },
+    {
+      "symbol": "RELIANCE",
+      "document": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+      "sha256": "032c95541aa0dcef0770818b87d5d33d415da5010a13410dc243dc466781c706",
+      "effective_date": "2026-10-30",
+      "instrument_type": "stock_option",
+      "contract_row": "CSV line 17995 (header line 1); FinInstrmId 125987; FinInstrmTp STO; RELIANCE26NOV1200CE; TradDt 2026-10-30; retrospective final bhavcopy.",
+      "review": {
+        "confirmed": true,
+        "reference": "Owner confirmation in chat dated 4 November 2026: \"Yeah, I confirm that they are correct.\" Recorded 2026-11-04T12:40:20.712870+00:00. Refers to the three displayed NSE final bhavcopy matches in eligibility-review-20261030-20261104T115356935998Z/REVIEW.md; retrospective evidence for 30 October 2026 only."
+      }
+    },
+    {
+      "symbol": "HDFCBANK",
+      "document": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+      "sha256": "032c95541aa0dcef0770818b87d5d33d415da5010a13410dc243dc466781c706",
+      "effective_date": "2026-10-30",
+      "instrument_type": "stock_option",
+      "contract_row": "CSV line 25680 (header line 1); FinInstrmId 97526; FinInstrmTp STO; HDFCBANK26NOV700CE; TradDt 2026-10-30; retrospective final bhavcopy.",
+      "review": {
+        "confirmed": true,
+        "reference": "Owner confirmation in chat dated 4 November 2026: \"Yeah, I confirm that they are correct.\" Recorded 2026-11-04T12:40:20.712870+00:00. Refers to the three displayed NSE final bhavcopy matches in eligibility-review-20261030-20261104T115356935998Z/REVIEW.md; retrospective evidence for 30 October 2026 only."
+      }
+    }
+  ]
+}

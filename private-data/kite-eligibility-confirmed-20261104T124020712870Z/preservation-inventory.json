@@ -1,0 +1,106 @@
+{
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/data-coverage-panel.png": {
+    "sha256": "344926fb03b23a4be3afc01cf98066436f29c608405f6477be3d323e3600d8b4",
+    "mtime_ns": 1793790306821125132
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/cli-output.txt": {
+    "sha256": "2c25e061d06f014c11ffb3a2df4e34a4898eefb8baeb5f3415975055f1de1d31",
+    "mtime_ns": 1793790193465826261
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/panel-verification.json": {
+    "sha256": "c8fbfccd062732d187ed4b64e72c78718c244bc79458c65bd37108a3a209dd28",
+    "mtime_ns": 1793790306822603672
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/conversion-receipt.json": {
+    "sha256": "532d40ac647c835026fe023992ce3d1df88fc95948e1f032780e76dbca9e1330",
+    "mtime_ns": 1793790174997694168
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/README.txt": {
+    "sha256": "9a09e2bc093ce9fd23d9a7b5d0ac35beaec44c4986456617cc645f509898d76c",
+    "mtime_ns": 1793790337003989820
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/import-receipt.json": {
+    "sha256": "85579953405fffe54ef7e2f13a1e4a05b2e41e4e6bfd671f35c890eacdffd96f",
+    "mtime_ns": 1793790337003566154
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/input/stocks.txt": {
+    "sha256": "8a68f36951f6eccb0f41f36309515b21f0885aa9595df6b69db143751bf12313",
+    "mtime_ns": 1793790174985563475
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/input/manifest.json": {
+    "sha256": "c3cb80cb8ae534fa2becd92fdbf6b568b15a0b24c0d5f93eeee96cf114811343",
+    "mtime_ns": 1793790174987675348
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/input/candles.csv": {
+    "sha256": "b4c6720c810fb7d8ca3626850863713e8da0fc374ee40abc7a177a8cad5148d7",
+    "mtime_ns": 1793790174979763233
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/raw-exports/RELIANCE (20261104151000000 _ 20261028151000000).csv": {
+    "sha256": "56d4a09c034b707ebe1e94ee0a878715a525dde7b4750609ed3a8f9f643de4f6",
+    "mtime_ns": 1793790174667033003
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/raw-exports/NIFTY 50 (20261104151000000 _ 20261029101000000).csv": {
+    "sha256": "ababaf324dba9a2538ae4303f31313abd7b003514f6d906079f2bccdb3642931",
+    "mtime_ns": 1793790174870452954
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/raw-exports/HDFCBANK (20261104151000000 _ 20261028151000000).csv": {
+    "sha256": "f9a6abd2b273c9f9691a547de531dedc745f9e294c6ca676ffd019eb0a8013ad",
+    "mtime_ns": 1793790174767612001
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/raw-exports/INFY (20261103114500000 _ 20261029122000000) (1).csv": {
+    "sha256": "a4761195b6a7cc2a718e5a542c04d688b0145c8362efc156e5c5ab5fdd93edc1",
+    "mtime_ns": 1793790174451893859
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/imports/20261104T110313400608Z-4ec8a7f608b0/report.json": {
+    "sha256": "19786b1e86ff27000b1e3cb33b60dc15d43f08cdffbd1c28f462f1eed266a8f0",
+    "mtime_ns": 1793790193446873827
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/imports/20261104T110313400608Z-4ec8a7f608b0/normalized.json": {
+    "sha256": "5a2792bb42f92a43c5852af1c98101846be033b5a4ca2ac1a09e87069e442b88",
+    "mtime_ns": 1793790193448926741
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/imports/20261104T110313400608Z-4ec8a7f608b0/report.txt": {
+    "sha256": "bb18297950114177a20d43798002f476a255baa3467028c74fbde8b3012bc38d",
+    "mtime_ns": 1793790193447221868
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/imports/20261104T110313400608Z-4ec8a7f608b0/originals/stocks.txt": {
+    "sha256": "8a68f36951f6eccb0f41f36309515b21f0885aa9595df6b69db143751bf12313",
+    "mtime_ns": 1793790193448062450
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/imports/20261104T110313400608Z-4ec8a7f608b0/originals/manifest.json": {
+    "sha256": "c3cb80cb8ae534fa2becd92fdbf6b568b15a0b24c0d5f93eeee96cf114811343",
+    "mtime_ns": 1793790193447754659
+  },
+  "private-data/kite-chartiq-20261030-20261104T110254383974Z/imports/20261104T110313400608Z-4ec8a7f608b0/originals/candles.csv": {
+    "sha256": "b4c6720c810fb7d8ca3626850863713e8da0fc374ee40abc7a177a8cad5148d7",
+    "mtime_ns": 1793790193448331908
+  },
+  "private-data/eligibility-review-20261030-20261104T115356935998Z/eligibility-review.json": {
+    "sha256": "63e3c610b54096e91b150f4819f95059bf6a7472c049ef3e1aa6a329fd90e960",
+    "mtime_ns": 1793793305302021065
+  },
+  "private-data/eligibility-review-20261030-20261104T115356935998Z/acquisition.json": {
+    "sha256": "0ab7fc608830179bbd4a5d36a69546a5db12616101df7b1b20c0b37f17027061",
+    "mtime_ns": 1793793236963996764
+  },
+  "private-data/eligibility-review-20261030-20261104T115356935998Z/eligibility-evidence-pending.json": {
+    "sha256": "fc0ab2df304e7e69169e48f7d956ba400a83712c5e0b8989a1c14c4a223827f4",
+    "mtime_ns": 1793793305308525727
+  },
+  "private-data/eligibility-review-20261030-20261104T115356935998Z/BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv.zip": {
+    "sha256": "99da5162c5e18aa4f79183a0c546780d07d5c1dedfbbcb5f1a0fbf55af28158b",
+    "mtime_ns": 1793793236963519389
+  },
+  "private-data/eligibility-review-20261030-20261104T115356935998Z/BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv": {
+    "sha256": "032c95541aa0dcef0770818b87d5d33d415da5010a13410dc243dc466781c706",
+    "mtime_ns": 1793793305154277799
+  },
+  "private-data/eligibility-review-20261030-20261104T115356935998Z/REVIEW.md": {
+    "sha256": "8cb52f8399fe7bfa4d71aa20ff08982782839ba39fb38fdd2c623358a4f074ae",
+    "mtime_ns": 1793793305310121309
+  },
+  "private-data/eligibility-review-20261030-20261104T115356935998Z/review-rows.csv": {
+    "sha256": "c505470409e2b971c931d21ed7fb351b11ab299ce12aa26da9e8b751751c4e4e",
+    "mtime_ns": 1793793305309331185
+  }
+}

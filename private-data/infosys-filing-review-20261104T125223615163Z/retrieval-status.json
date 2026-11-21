@@ -1,0 +1,22 @@
+{
+  "status": "stopped_download_unavailable",
+  "official_url": "https://www.infosys.com/investors/reports-filings/quarterly-results/2026-2027/q2/documents/q2-and-h1-fy27-financial-results-auditorsreports.pdf",
+  "attempt_failure_recorded_at": "2026-11-04T12:52:23.818286+00:00",
+  "http_status": 403,
+  "error": "Forbidden",
+  "retrieved_at": null,
+  "pdf_path": null,
+  "pdf_byte_count": null,
+  "pdf_sha256": null,
+  "expected_sha256": "3a0a99c7f4e2de47058349702282557a3456e99ec2f561aabd4ca64188105b90",
+  "expected_bytes": 1107041,
+  "hash_comparison": "not_performed_no_pdf_bytes",
+  "web_preview_note": "Web PDF text preview was available, but is not a substitute for hash-verified original bytes. No page-19 comparison or transcription approval performed.",
+  "filing_draft_created": false,
+  "importer_run": false,
+  "coverage_report_selection_changed": false,
+  "source_adjustment_session_reviews_changed": false,
+  "preserved_existing_file_count": 251,
+  "changed_existing_files": [],
+  "initial_sandbox_dns_failure": "Recorded separately in prior fresh attempt directory; approved network attempt reached issuer but returned HTTP 403."
+}

@@ -1,0 +1,21 @@
+{
+  "verified_at": "2026-11-04T11:05:06.821Z",
+  "url": "http://127.0.0.1:5173/#data-coverage",
+  "api_matches_saved_report": true,
+  "state": "partial",
+  "dataset_nature": "user_import",
+  "accepted_bars": {
+    "INFY": 9,
+    "RELIANCE": 9,
+    "HDFCBANK": 9,
+    "NIFTY50": 9
+  },
+  "gaps": [
+    "adjustment_unknown",
+    "eligibility_review_pending",
+    "filing_missing",
+    "session_review_pending",
+    "source_review_pending"
+  ],
+  "research_remains_synthetic": true
+}

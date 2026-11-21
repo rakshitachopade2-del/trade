@@ -1,0 +1,78 @@
+{
+  "prepared_at": "2026-11-04T11:55:05.288012+00:00",
+  "official_url": "https://nsearchives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv.zip",
+  "archive_filename": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv.zip",
+  "archive_sha256": "99da5162c5e18aa4f79183a0c546780d07d5c1dedfbbcb5f1a0fbf55af28158b",
+  "archive_bytes": 1066684,
+  "csv_filename": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+  "csv_sha256": "032c95541aa0dcef0770818b87d5d33d415da5010a13410dc243dc466781c706",
+  "csv_bytes": 6168700,
+  "archive_matches_source_pack": true,
+  "source_pack_files": {
+    "source_manifest.json": "e9e239f93292eee55ba54db0651fddd5d31282f97e0f8976b66b2c12517ed32e",
+    "nse_option_evidence.csv": "e9c1aaa342702877fbbd1e31f40be0b0e9caf6e02383e88587e15272115ed45f",
+    "eligibility_evidence_draft.json": "cc5915baa6185bc192a7fdc40ec90679b9aa5f604d8fd587f8e2e10dcc64fe74"
+  },
+  "locator_convention": "Physical CSV line numbers are 1-based, with the header on line 1; data-row index excludes header. ZIP member is named explicitly.",
+  "scope": "Retrospective evidence of stock-option contracts in the 30 October 2026 final NSE FO bhavcopy. Not proof of pre-open application knowledge, ban status, liquidity, next-session listing or option suitability. This task does not re-download/check the separate contract master.",
+  "review_status": "pending_manual_review",
+  "rows": [
+    {
+      "trade_date": "2026-10-30",
+      "symbol": "INFY",
+      "option_type": "CE",
+      "expiry": "2026-11-23",
+      "actual_expiry": "2026-11-23",
+      "strike": "1200.00",
+      "contract_id": "104808",
+      "contract_name": "INFY26NOV1200CE",
+      "exchange_instrument_type": "STO",
+      "csv_filename": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+      "csv_line_1based_including_header": 24193,
+      "data_row_1based_excluding_header": 24192,
+      "source_pack_match": true,
+      "review": {
+        "confirmed": false,
+        "reference": null
+      }
+    },
+    {
+      "trade_date": "2026-10-30",
+      "symbol": "RELIANCE",
+      "option_type": "CE",
+      "expiry": "2026-11-23",
+      "actual_expiry": "2026-11-23",
+      "strike": "1200.00",
+      "contract_id": "125987",
+      "contract_name": "RELIANCE26NOV1200CE",
+      "exchange_instrument_type": "STO",
+      "csv_filename": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+      "csv_line_1based_including_header": 17995,
+      "data_row_1based_excluding_header": 17994,
+      "source_pack_match": true,
+      "review": {
+        "confirmed": false,
+        "reference": null
+      }
+    },
+    {
+      "trade_date": "2026-10-30",
+      "symbol": "HDFCBANK",
+      "option_type": "CE",
+      "expiry": "2026-11-23",
+      "actual_expiry": "2026-11-23",
+      "strike": "700.00",
+      "contract_id": "97526",
+      "contract_name": "HDFCBANK26NOV700CE",
+      "exchange_instrument_type": "STO",
+      "csv_filename": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+      "csv_line_1based_including_header": 25680,
+      "data_row_1based_excluding_header": 25679,
+      "source_pack_match": true,
+      "review": {
+        "confirmed": false,
+        "reference": null
+      }
+    }
+  ]
+}

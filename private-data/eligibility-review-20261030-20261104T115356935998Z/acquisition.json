@@ -1,0 +1,12 @@
+{
+  "url_requested": "https://nsearchives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv.zip",
+  "url_returned": "https://nsearchives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv.zip",
+  "http_status": 200,
+  "content_type": "application/zip",
+  "last_modified": "Fri, 30 Oct 2026 13:50:32 GMT",
+  "acquired_at": "2026-11-04T11:53:56.935580+00:00",
+  "sha256": "99da5162c5e18aa4f79183a0c546780d07d5c1dedfbbcb5f1a0fbf55af28158b",
+  "bytes": 1066684,
+  "expected_sha256": "99da5162c5e18aa4f79183a0c546780d07d5c1dedfbbcb5f1a0fbf55af28158b",
+  "expected_bytes": 1066684
+}

@@ -1,0 +1,17 @@
+Data coverage: partial
+Nature: user_import
+Dataset: local-sample; session: 2026-10-30
+Imported: 2026-11-01T11:32:46.997206+00:00
+Source: unknown; review: pending; adjustment: unknown
+Schema valid: True; normal-session review: pending; retention: unresolved
+Universe: 0; list duplicates: 0; unmapped list symbols: 0
+Separate from synthetic research. Coverage does not establish source accuracy, historical availability or profitable trading.
+INFY (equity): 0/9; missing starts: 09:15, 09:20, 09:25, 09:30, 09:35, 09:40, 09:45, 09:50, 09:55; duplicate rows: 0; outside sample: 0
+RELIANCE (equity): 0/9; missing starts: 09:15, 09:20, 09:25, 09:30, 09:35, 09:40, 09:45, 09:50, 09:55; duplicate rows: 0; outside sample: 0
+HDFCBANK (equity): 0/9; missing starts: 09:15, 09:20, 09:25, 09:30, 09:35, 09:40, 09:45, 09:50, 09:55; duplicate rows: 0; outside sample: 0
+NIFTY50 (spot_index): 0/9; missing starts: 09:15, 09:20, 09:25, 09:30, 09:35, 09:40, 09:45, 09:50, 09:55; duplicate rows: 0; outside sample: 0
+INFY membership: unknown; dated manual review: False
+RELIANCE membership: unknown; dated manual review: False
+HDFCBANK membership: unknown; dated manual review: False
+Filing: not_imported; publication: unknown; transcription: unreviewed
+Gaps: adjustment_unknown, eligibility_review_pending, filing_missing, missing_bars, retention_pending, session_review_pending, source_dates_unknown, source_review_pending, source_unknown, stock_list_missing

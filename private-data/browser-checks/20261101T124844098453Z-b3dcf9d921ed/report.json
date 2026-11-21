@@ -1,0 +1,215 @@
+{
+  "schema_version": "intake-run-v1",
+  "coverage": {
+    "schema_version": "coverage-v1",
+    "parser_version": "local-intake-v1",
+    "status": "coverage_complete",
+    "dataset_id": "synthetic-coverage-example",
+    "dataset_nature": "synthetic_test",
+    "source_label": "Synthetic engineering fixture",
+    "session_date": "2026-10-30",
+    "imported_at": "2026-11-01T12:48:44.098453Z",
+    "stock_count": 3,
+    "benchmark": "NIFTY50",
+    "series": [
+      {
+        "symbol": "DEMO_ALPHA",
+        "instrument_type": "equity",
+        "expected": 9,
+        "present": 9,
+        "missing": [],
+        "duplicates": 0,
+        "outside_window": 1,
+        "missing_volume": 0
+      },
+      {
+        "symbol": "DEMO_BETA",
+        "instrument_type": "equity",
+        "expected": 9,
+        "present": 9,
+        "missing": [],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      },
+      {
+        "symbol": "DEMO_GAMMA",
+        "instrument_type": "equity",
+        "expected": 9,
+        "present": 9,
+        "missing": [],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      },
+      {
+        "symbol": "NIFTY50",
+        "instrument_type": "spot_index",
+        "expected": 9,
+        "present": 9,
+        "missing": [],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      }
+    ],
+    "membership": [
+      {
+        "symbol": "DEMO_ALPHA",
+        "level": "supporting_evidence",
+        "dated_review": true
+      },
+      {
+        "symbol": "DEMO_BETA",
+        "level": "supporting_evidence",
+        "dated_review": true
+      },
+      {
+        "symbol": "DEMO_GAMMA",
+        "level": "supporting_evidence",
+        "dated_review": true
+      }
+    ],
+    "universe_count": 3,
+    "list_duplicates": 1,
+    "unmapped_symbols": 0,
+    "invalid_rows": 0,
+    "outside_window": 1,
+    "duplicate_rows": 0,
+    "schema_valid": true,
+    "source_review": "manual_confirmed",
+    "session_review": "manual_confirmed",
+    "price_adjustment": "unadjusted",
+    "source_dates_known": true,
+    "retention": "permitted",
+    "filing": {
+      "status": "imported",
+      "symbol": "DEMO_ALPHA",
+      "publication_precision": "exact",
+      "reconciliation": "reconciled",
+      "figures_present": 0,
+      "source_known": true
+    },
+    "gaps": []
+  },
+  "provenance": {
+    "run_id": "20261101T124844098453Z-b3dcf9d921ed",
+    "first_observed_at": "2026-11-01T12:48:44.098453+00:00",
+    "parser_version": "local-intake-v1",
+    "files": {
+      "candles.csv": "9d5ac3009b72ad12b0212104e90560c79187797d204a3c4f16b2d383d48d6621",
+      "eligibility.txt": "90be0feed212f1a2ce93f845c81c3c84412f9c0cf0c3afdac6614800687c85b4",
+      "filing.json": "40902677914719a82e1a7978c01639820fdd7aec2d52a1362d4433afcd43a506",
+      "filing.txt": "307d73d76f27f37b6820752a34fc64a618395399d798d65b47e1c6f5ddb65120",
+      "manifest.json": "8aa87694a9ce430929248dca5ee391b6fc4f02b422b2f6b7fcea58be1559b3a0",
+      "publication.txt": "9dc90ad28601207814a76ca3e022266ace3ec89d0d8dfb5ac6b149c4bbd3a05a",
+      "stocks.txt": "7caf8c5edb8f9cca743760bc50aab106161fd47aecf1d7e552df62e4fba0783c"
+    },
+    "claimed_acquired": null,
+    "manifest": {
+      "schema_version": "local-intake-v1",
+      "dataset_id": "synthetic-coverage-example",
+      "dataset_nature": "synthetic_test",
+      "source_label": "Synthetic engineering fixture",
+      "source_url": null,
+      "source_date": "2026-10-30",
+      "as_of_date": null,
+      "claimed_acquired": null,
+      "session_date": "2026-10-30",
+      "timezone": "Asia/Kolkata",
+      "source_timezone": "Asia/Kolkata",
+      "sample_start": "09:15",
+      "sample_end": "10:00",
+      "interval_minutes": 5,
+      "timestamp_convention": "bar_start",
+      "price_adjustment": "unadjusted",
+      "retention": "permitted",
+      "retention_note": "Invented engineering data distributed with this repository.",
+      "normal_session_review": {
+        "confirmed": true,
+        "reference": "Synthetic fixture review only; no actual exchange or provider verification"
+      },
+      "source_review": {
+        "confirmed": true,
+        "reference": "Synthetic fixture review only; no actual exchange or provider verification"
+      },
+      "instruments": [
+        {
+          "source_symbol": "DEMO_ALPHA",
+          "symbol": "DEMO_ALPHA",
+          "exchange": "NSE",
+          "instrument_type": "equity",
+          "sample": true
+        },
+        {
+          "source_symbol": "DEMO_BETA",
+          "symbol": "DEMO_BETA",
+          "exchange": "NSE",
+          "instrument_type": "equity",
+          "sample": true
+        },
+        {
+          "source_symbol": "DEMO_GAMMA",
+          "symbol": "DEMO_GAMMA",
+          "exchange": "NSE",
+          "instrument_type": "equity",
+          "sample": true
+        },
+        {
+          "source_symbol": "DEMO_NIFTY",
+          "symbol": "NIFTY50",
+          "exchange": "NSE",
+          "instrument_type": "spot_index",
+          "sample": true
+        }
+      ],
+      "stock_list": {
+        "file": "stocks.txt",
+        "source_label": "Synthetic assertion list",
+        "source_date": null,
+        "as_of_date": null,
+        "evidence": [
+          {
+            "symbol": "DEMO_ALPHA",
+            "document": "eligibility.txt",
+            "sha256": "90be0feed212f1a2ce93f845c81c3c84412f9c0cf0c3afdac6614800687c85b4",
+            "effective_date": "2026-10-30",
+            "instrument_type": "stock_option",
+            "contract_row": "Fictional row 1",
+            "review": {
+              "confirmed": true,
+              "reference": "Synthetic fixture review only; no actual exchange or provider verification"
+            }
+          },
+          {
+            "symbol": "DEMO_BETA",
+            "document": "eligibility.txt",
+            "sha256": "90be0feed212f1a2ce93f845c81c3c84412f9c0cf0c3afdac6614800687c85b4",
+            "effective_date": "2026-10-30",
+            "instrument_type": "stock_option",
+            "contract_row": "Fictional row 2",
+            "review": {
+              "confirmed": true,
+              "reference": "Synthetic fixture review only; no actual exchange or provider verification"
+            }
+          },
+          {
+            "symbol": "DEMO_GAMMA",
+            "document": "eligibility.txt",
+            "sha256": "90be0feed212f1a2ce93f845c81c3c84412f9c0cf0c3afdac6614800687c85b4",
+            "effective_date": "2026-10-30",
+            "instrument_type": "stock_option",
+            "contract_row": "Fictional row 3",
+            "review": {
+              "confirmed": true,
+              "reference": "Synthetic fixture review only; no actual exchange or provider verification"
+            }
+          }
+        ]
+      },
+      "filing": "filing.json"
+    },
+    "observation_scope": "This run obtained these bytes at first_observed_at. No historical availability is inferred."
+  },
+  "diagnostics": []
+}

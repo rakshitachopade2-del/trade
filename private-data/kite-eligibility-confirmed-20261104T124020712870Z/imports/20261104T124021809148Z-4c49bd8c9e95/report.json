@@ -1,0 +1,217 @@
+{
+  "schema_version": "intake-run-v1",
+  "coverage": {
+    "schema_version": "coverage-v1",
+    "parser_version": "local-intake-v1",
+    "status": "partial",
+    "dataset_id": "kite-chartiq-20261030",
+    "dataset_nature": "user_import",
+    "source_label": "Kite ChartIQ manual CSV export",
+    "session_date": "2026-10-30",
+    "imported_at": "2026-11-04T12:40:21.809148Z",
+    "stock_count": 3,
+    "benchmark": "NIFTY50",
+    "series": [
+      {
+        "symbol": "INFY",
+        "instrument_type": "equity",
+        "expected": 9,
+        "present": 9,
+        "missing": [],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      },
+      {
+        "symbol": "RELIANCE",
+        "instrument_type": "equity",
+        "expected": 9,
+        "present": 9,
+        "missing": [],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      },
+      {
+        "symbol": "HDFCBANK",
+        "instrument_type": "equity",
+        "expected": 9,
+        "present": 9,
+        "missing": [],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      },
+      {
+        "symbol": "NIFTY50",
+        "instrument_type": "spot_index",
+        "expected": 9,
+        "present": 9,
+        "missing": [],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      }
+    ],
+    "membership": [
+      {
+        "symbol": "INFY",
+        "level": "supporting_evidence",
+        "dated_review": true
+      },
+      {
+        "symbol": "RELIANCE",
+        "level": "supporting_evidence",
+        "dated_review": true
+      },
+      {
+        "symbol": "HDFCBANK",
+        "level": "supporting_evidence",
+        "dated_review": true
+      }
+    ],
+    "universe_count": 3,
+    "list_duplicates": 0,
+    "unmapped_symbols": 0,
+    "invalid_rows": 0,
+    "outside_window": 0,
+    "duplicate_rows": 0,
+    "schema_valid": true,
+    "source_review": "pending",
+    "session_review": "pending",
+    "price_adjustment": "unknown",
+    "source_dates_known": true,
+    "retention": "permitted",
+    "filing": {
+      "status": "not_imported",
+      "symbol": null,
+      "publication_precision": "unknown",
+      "reconciliation": "unreviewed",
+      "figures_present": 0,
+      "source_known": false
+    },
+    "gaps": [
+      "adjustment_unknown",
+      "filing_missing",
+      "session_review_pending",
+      "source_review_pending"
+    ]
+  },
+  "provenance": {
+    "run_id": "20261104T124021809148Z-4c49bd8c9e95",
+    "first_observed_at": "2026-11-04T12:40:21.809148+00:00",
+    "parser_version": "local-intake-v1",
+    "files": {
+      "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv": "032c95541aa0dcef0770818b87d5d33d415da5010a13410dc243dc466781c706",
+      "candles.csv": "b4c6720c810fb7d8ca3626850863713e8da0fc374ee40abc7a177a8cad5148d7",
+      "manifest.json": "2d497b16aad515af39e67d4e4269e1e5e8dc51048acb999802fc83efe25c206e",
+      "stocks.txt": "8a68f36951f6eccb0f41f36309515b21f0885aa9595df6b69db143751bf12313"
+    },
+    "claimed_acquired": null,
+    "manifest": {
+      "schema_version": "local-intake-v1",
+      "dataset_id": "kite-chartiq-20261030",
+      "dataset_nature": "user_import",
+      "source_label": "Kite ChartIQ manual CSV export",
+      "source_url": null,
+      "source_date": null,
+      "as_of_date": "2026-10-30",
+      "claimed_acquired": null,
+      "session_date": "2026-10-30",
+      "timezone": "Asia/Kolkata",
+      "source_timezone": "Asia/Kolkata",
+      "sample_start": "09:15",
+      "sample_end": "10:00",
+      "interval_minutes": 5,
+      "timestamp_convention": "bar_start",
+      "price_adjustment": "unknown",
+      "retention": "permitted",
+      "retention_note": "Owner authorization dated 4 November 2026: import the four Kite ChartIQ exports and retain originals and normalized copies on the owner Mac for private, offline research. Provider permission was not independently verified. Owner confirmed the three matched NSE eligibility rows on 4 November 2026 and authorized recording that review and generating a new report.",
+      "normal_session_review": {
+        "confirmed": false,
+        "reference": null
+      },
+      "source_review": {
+        "confirmed": false,
+        "reference": null
+      },
+      "instruments": [
+        {
+          "source_symbol": "INFY",
+          "symbol": "INFY",
+          "exchange": "NSE",
+          "instrument_type": "equity",
+          "sample": true
+        },
+        {
+          "source_symbol": "RELIANCE",
+          "symbol": "RELIANCE",
+          "exchange": "NSE",
+          "instrument_type": "equity",
+          "sample": true
+        },
+        {
+          "source_symbol": "HDFCBANK",
+          "symbol": "HDFCBANK",
+          "exchange": "NSE",
+          "instrument_type": "equity",
+          "sample": true
+        },
+        {
+          "source_symbol": "NIFTY 50",
+          "symbol": "NIFTY50",
+          "exchange": "NSE",
+          "instrument_type": "spot_index",
+          "sample": true
+        }
+      ],
+      "stock_list": {
+        "file": "stocks.txt",
+        "source_label": "Owner supplied sample list",
+        "source_date": null,
+        "as_of_date": null,
+        "evidence": [
+          {
+            "symbol": "INFY",
+            "document": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+            "sha256": "032c95541aa0dcef0770818b87d5d33d415da5010a13410dc243dc466781c706",
+            "effective_date": "2026-10-30",
+            "instrument_type": "stock_option",
+            "contract_row": "CSV line 24193 (header line 1); FinInstrmId 104808; FinInstrmTp STO; INFY26NOV1200CE; TradDt 2026-10-30; retrospective final bhavcopy.",
+            "review": {
+              "confirmed": true,
+              "reference": "Owner confirmation in chat dated 4 November 2026: \"Yeah, I confirm that they are correct.\" Recorded 2026-11-04T12:40:20.712870+00:00. Refers to the three displayed NSE final bhavcopy matches in eligibility-review-20261030-20261104T115356935998Z/REVIEW.md; retrospective evidence for 30 October 2026 only."
+            }
+          },
+          {
+            "symbol": "RELIANCE",
+            "document": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+            "sha256": "032c95541aa0dcef0770818b87d5d33d415da5010a13410dc243dc466781c706",
+            "effective_date": "2026-10-30",
+            "instrument_type": "stock_option",
+            "contract_row": "CSV line 17995 (header line 1); FinInstrmId 125987; FinInstrmTp STO; RELIANCE26NOV1200CE; TradDt 2026-10-30; retrospective final bhavcopy.",
+            "review": {
+              "confirmed": true,
+              "reference": "Owner confirmation in chat dated 4 November 2026: \"Yeah, I confirm that they are correct.\" Recorded 2026-11-04T12:40:20.712870+00:00. Refers to the three displayed NSE final bhavcopy matches in eligibility-review-20261030-20261104T115356935998Z/REVIEW.md; retrospective evidence for 30 October 2026 only."
+            }
+          },
+          {
+            "symbol": "HDFCBANK",
+            "document": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+            "sha256": "032c95541aa0dcef0770818b87d5d33d415da5010a13410dc243dc466781c706",
+            "effective_date": "2026-10-30",
+            "instrument_type": "stock_option",
+            "contract_row": "CSV line 25680 (header line 1); FinInstrmId 97526; FinInstrmTp STO; HDFCBANK26NOV700CE; TradDt 2026-10-30; retrospective final bhavcopy.",
+            "review": {
+              "confirmed": true,
+              "reference": "Owner confirmation in chat dated 4 November 2026: \"Yeah, I confirm that they are correct.\" Recorded 2026-11-04T12:40:20.712870+00:00. Refers to the three displayed NSE final bhavcopy matches in eligibility-review-20261030-20261104T115356935998Z/REVIEW.md; retrospective evidence for 30 October 2026 only."
+            }
+          }
+        ]
+      },
+      "filing": null
+    },
+    "observation_scope": "This run obtained these bytes at first_observed_at. No historical availability is inferred."
+  },
+  "diagnostics": []
+}

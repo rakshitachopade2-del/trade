@@ -1,0 +1,52 @@
+{
+  "schema_version": "local-filing-v1",
+  "symbol": "INFY",
+  "company": "Infosys Limited",
+  "reporting_period": "Q2 FY27 quarter ended 2026-09-30",
+  "quarter_end": "2026-09-30",
+  "accounting_basis": "Ind AS",
+  "scope": "consolidated",
+  "source_url": "https://www.infosys.com/investors/reports-filings/quarterly-results/2026-2027/q2/documents/q2-and-h1-fy27-financial-results-auditorsreports.pdf",
+  "document": "INFY_Q2_FY27_results.pdf",
+  "sha256": "3a0a99c7f4e2de47058349702282557a3456e99ec2f561aabd4ca64188105b90",
+  "source_pages": "PDF page 19 of 20 - consolidated audited financial results extract",
+  "publication": {
+    "precision": "date_only",
+    "date": "2026-10-23"
+  },
+  "transcription_status": "transcribed",
+  "reconciliation_reference": null,
+  "revenue": {
+    "unit": "INR crore",
+    "prior_unit": "INR crore",
+    "current": 49244,
+    "prior": 44490,
+    "current_period_end": "2026-09-30",
+    "prior_period_end": "2025-09-30",
+    "current_period_months": 3,
+    "prior_period_months": 3,
+    "page_row_reference": "PDF page 19, Revenue from operations; quarter columns September 2026 and September 2025, not half-year column"
+  },
+  "profit_attributable_to_owners": {
+    "unit": "INR crore",
+    "prior_unit": "INR crore",
+    "current": 7823,
+    "prior": 7364,
+    "current_period_end": "2026-09-30",
+    "prior_period_end": "2025-09-30",
+    "current_period_months": 3,
+    "prior_period_months": 3,
+    "page_row_reference": "PDF page 19, Profit attributable to owners of the company; quarter columns September 2026 and September 2025, not half-year column"
+  },
+  "diluted_eps": {
+    "unit": "INR per share",
+    "prior_unit": "INR per share",
+    "current": 19.3,
+    "prior": 17.74,
+    "current_period_end": "2026-09-30",
+    "prior_period_end": "2025-09-30",
+    "current_period_months": 3,
+    "prior_period_months": 3,
+    "page_row_reference": "PDF page 19, Earnings per share diluted; quarter columns September 2026 and September 2025, not half-year column"
+  }
+}

@@ -1,0 +1,10 @@
+Data coverage: coverage_complete
+Nature: synthetic_test
+Dataset: synthetic-coverage-example; session: 2026-10-30
+Imported: 2026-11-01T11:27:12.771506+00:00
+Separate from synthetic research. Coverage does not establish source accuracy, historical availability or profitable trading.
+DEMO_ALPHA (equity): 9/9; missing starts: none; duplicate rows: 0; outside sample: 1
+DEMO_BETA (equity): 9/9; missing starts: none; duplicate rows: 0; outside sample: 0
+DEMO_GAMMA (equity): 9/9; missing starts: none; duplicate rows: 0; outside sample: 0
+NIFTY50 (spot_index): 9/9; missing starts: none; duplicate rows: 0; outside sample: 0
+Gaps: none; required reviews are manual assertions

@@ -1,0 +1,17 @@
+Data coverage: coverage_complete
+Nature: synthetic_test
+Dataset: synthetic-coverage-example; session: 2026-10-30
+Imported: 2026-11-01T12:48:27.101703+00:00
+Source: Synthetic engineering fixture; review: manual_confirmed; adjustment: unadjusted
+Schema valid: True; normal-session review: manual_confirmed; retention: permitted
+Universe: 3; list duplicates: 1; unmapped list symbols: 0
+Separate from synthetic research. Coverage does not establish source accuracy, historical availability or profitable trading.
+DEMO_ALPHA (equity): 9/9; missing starts: none; duplicate rows: 0; outside sample: 1
+DEMO_BETA (equity): 9/9; missing starts: none; duplicate rows: 0; outside sample: 0
+DEMO_GAMMA (equity): 9/9; missing starts: none; duplicate rows: 0; outside sample: 0
+NIFTY50 (spot_index): 9/9; missing starts: none; duplicate rows: 0; outside sample: 0
+DEMO_ALPHA membership: supporting_evidence; dated manual review: True
+DEMO_BETA membership: supporting_evidence; dated manual review: True
+DEMO_GAMMA membership: supporting_evidence; dated manual review: True
+Filing: imported; publication: exact; transcription: reconciled
+Gaps: none; required reviews are manual assertions

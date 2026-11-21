@@ -1,0 +1,14 @@
+{
+  "checked_at": "2026-11-04T13:10:03.485611+00:00",
+  "schema": "backend.app.intake.schema.Filing",
+  "schema_validation": "passed",
+  "time_bounds_validation": "passed",
+  "pdf_hash_match": "passed",
+  "draft_identical_to_source_pack": true,
+  "page19_visual_and_text_review": "passed; no discrepancy",
+  "three_quarterly_comparisons": "passed",
+  "reconciliation": "pending_owner_review",
+  "importer_run": false,
+  "full_test_suite_run": false,
+  "application_code_changed": false
+}

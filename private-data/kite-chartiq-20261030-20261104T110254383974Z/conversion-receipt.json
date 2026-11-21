@@ -1,0 +1,577 @@
+{
+  "prepared_at": "2026-11-04T11:02:54.449324+00:00",
+  "source": "Owner-identified Kite ChartIQ manual exports",
+  "target_session": "2026-10-30",
+  "timezone_evidence": "Each selected Date explicitly contains GMT+0530 (India Standard Time).",
+  "timestamp_convention": "bar_start",
+  "convention_basis": "Owner-requested 09:15-10:00 five-minute sample; each exported session begins at 09:15 and advances in five-minute increments. Interpreted as candle starts 09:15 through 09:55; 10:00 row excluded. No independent provider specification supplied; source/session reviews remain pending.",
+  "mapping_basis": "Owner identifies NSE equities INFY, RELIANCE, HDFCBANK and NIFTY 50 spot; export filenames match. CSVs contain no instrument column. NIFTY 50 explicitly maps to NIFTY50 spot_index, not a futures contract. No independent exchange identity/eligibility verification claimed.",
+  "transformations": [
+    "Select only nine rows per instrument starting 09:15 through 09:55 IST on target session; no fill/interpolation.",
+    "Translate explicit GMT+0530 Date to ISO8601 +05:30 without shifting time.",
+    "Copy OHLC strings; remove only validated thousands separators from equity Volume for importer integer syntax.",
+    "Keep index reported zero volume as literal 0.",
+    "Ignore percentage/RSI/Bollinger columns; complete original exports retained."
+  ],
+  "source_date_note": "as_of_date identifies the selected historical data session, not export acquisition or ingestion. Original download times are unknown; no earlier-acquisition claim.",
+  "exports": [
+    {
+      "source_path": "/Users/rakshitchopade/Downloads/INFY (20261103114500000 _ 20261029122000000) (1).csv",
+      "original_filename": "INFY (20261103114500000 _ 20261029122000000) (1).csv",
+      "sha256": "a4761195b6a7cc2a718e5a542c04d688b0145c8362efc156e5c5ab5fdd93edc1",
+      "bytes": 33999,
+      "source_mtime_ns": 1793785195917101099,
+      "total_rows": 210,
+      "selected_rows": [
+        {
+          "source_csv_line": 37,
+          "source_date": "Fri Oct 30 2026 09:15:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "429,763",
+          "prepared_row": {
+            "symbol": "INFY",
+            "timestamp": "2026-10-30T09:15:00+05:30",
+            "open": "1123.40",
+            "high": "1143.70",
+            "low": "1122.20",
+            "close": "1136.90",
+            "volume": "429763"
+          }
+        },
+        {
+          "source_csv_line": 38,
+          "source_date": "Fri Oct 30 2026 09:20:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "301,856",
+          "prepared_row": {
+            "symbol": "INFY",
+            "timestamp": "2026-10-30T09:20:00+05:30",
+            "open": "1137.10",
+            "high": "1142.30",
+            "low": "1137.00",
+            "close": "1137.90",
+            "volume": "301856"
+          }
+        },
+        {
+          "source_csv_line": 39,
+          "source_date": "Fri Oct 30 2026 09:25:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "236,956",
+          "prepared_row": {
+            "symbol": "INFY",
+            "timestamp": "2026-10-30T09:25:00+05:30",
+            "open": "1137.90",
+            "high": "1138.60",
+            "low": "1134.40",
+            "close": "1137.00",
+            "volume": "236956"
+          }
+        },
+        {
+          "source_csv_line": 40,
+          "source_date": "Fri Oct 30 2026 09:30:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "355,907",
+          "prepared_row": {
+            "symbol": "INFY",
+            "timestamp": "2026-10-30T09:30:00+05:30",
+            "open": "1136.70",
+            "high": "1141.70",
+            "low": "1136.30",
+            "close": "1139.60",
+            "volume": "355907"
+          }
+        },
+        {
+          "source_csv_line": 41,
+          "source_date": "Fri Oct 30 2026 09:35:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "259,629",
+          "prepared_row": {
+            "symbol": "INFY",
+            "timestamp": "2026-10-30T09:35:00+05:30",
+            "open": "1140.00",
+            "high": "1140.70",
+            "low": "1138.10",
+            "close": "1138.90",
+            "volume": "259629"
+          }
+        },
+        {
+          "source_csv_line": 42,
+          "source_date": "Fri Oct 30 2026 09:40:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "194,985",
+          "prepared_row": {
+            "symbol": "INFY",
+            "timestamp": "2026-10-30T09:40:00+05:30",
+            "open": "1139.10",
+            "high": "1139.70",
+            "low": "1135.30",
+            "close": "1135.30",
+            "volume": "194985"
+          }
+        },
+        {
+          "source_csv_line": 43,
+          "source_date": "Fri Oct 30 2026 09:45:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "88,686",
+          "prepared_row": {
+            "symbol": "INFY",
+            "timestamp": "2026-10-30T09:45:00+05:30",
+            "open": "1135.30",
+            "high": "1138.20",
+            "low": "1135.30",
+            "close": "1138.00",
+            "volume": "88686"
+          }
+        },
+        {
+          "source_csv_line": 44,
+          "source_date": "Fri Oct 30 2026 09:50:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "197,830",
+          "prepared_row": {
+            "symbol": "INFY",
+            "timestamp": "2026-10-30T09:50:00+05:30",
+            "open": "1138.10",
+            "high": "1141.40",
+            "low": "1137.50",
+            "close": "1139.40",
+            "volume": "197830"
+          }
+        },
+        {
+          "source_csv_line": 45,
+          "source_date": "Fri Oct 30 2026 09:55:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "104,056",
+          "prepared_row": {
+            "symbol": "INFY",
+            "timestamp": "2026-10-30T09:55:00+05:30",
+            "open": "1139.40",
+            "high": "1141.30",
+            "low": "1138.90",
+            "close": "1140.90",
+            "volume": "104056"
+          }
+        }
+      ],
+      "omitted_from_candles_csv": 201
+    },
+    {
+      "source_path": "/Users/rakshitchopade/Downloads/re (1)/RELIANCE (20261104151000000 _ 20261028151000000).csv",
+      "original_filename": "RELIANCE (20261104151000000 _ 20261028151000000).csv",
+      "sha256": "56d4a09c034b707ebe1e94ee0a878715a525dde7b4750609ed3a8f9f643de4f6",
+      "bytes": 58333,
+      "source_mtime_ns": 1793785512000000000,
+      "total_rows": 361,
+      "selected_rows": [
+        {
+          "source_csv_line": 75,
+          "source_date": "Fri Oct 30 2026 09:15:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "692,168",
+          "prepared_row": {
+            "symbol": "RELIANCE",
+            "timestamp": "2026-10-30T09:15:00+05:30",
+            "open": "1170.40",
+            "high": "1174.60",
+            "low": "1162.70",
+            "close": "1164.40",
+            "volume": "692168"
+          }
+        },
+        {
+          "source_csv_line": 76,
+          "source_date": "Fri Oct 30 2026 09:20:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "307,629",
+          "prepared_row": {
+            "symbol": "RELIANCE",
+            "timestamp": "2026-10-30T09:20:00+05:30",
+            "open": "1163.70",
+            "high": "1166.00",
+            "low": "1163.10",
+            "close": "1163.60",
+            "volume": "307629"
+          }
+        },
+        {
+          "source_csv_line": 77,
+          "source_date": "Fri Oct 30 2026 09:25:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "162,100",
+          "prepared_row": {
+            "symbol": "RELIANCE",
+            "timestamp": "2026-10-30T09:25:00+05:30",
+            "open": "1163.50",
+            "high": "1164.50",
+            "low": "1161.50",
+            "close": "1164.40",
+            "volume": "162100"
+          }
+        },
+        {
+          "source_csv_line": 78,
+          "source_date": "Fri Oct 30 2026 09:30:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "130,395",
+          "prepared_row": {
+            "symbol": "RELIANCE",
+            "timestamp": "2026-10-30T09:30:00+05:30",
+            "open": "1164.50",
+            "high": "1166.50",
+            "low": "1163.80",
+            "close": "1166.00",
+            "volume": "130395"
+          }
+        },
+        {
+          "source_csv_line": 79,
+          "source_date": "Fri Oct 30 2026 09:35:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "89,889",
+          "prepared_row": {
+            "symbol": "RELIANCE",
+            "timestamp": "2026-10-30T09:35:00+05:30",
+            "open": "1166.00",
+            "high": "1166.70",
+            "low": "1164.50",
+            "close": "1165.80",
+            "volume": "89889"
+          }
+        },
+        {
+          "source_csv_line": 80,
+          "source_date": "Fri Oct 30 2026 09:40:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "116,140",
+          "prepared_row": {
+            "symbol": "RELIANCE",
+            "timestamp": "2026-10-30T09:40:00+05:30",
+            "open": "1166.10",
+            "high": "1166.20",
+            "low": "1162.60",
+            "close": "1163.00",
+            "volume": "116140"
+          }
+        },
+        {
+          "source_csv_line": 81,
+          "source_date": "Fri Oct 30 2026 09:45:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "476,088",
+          "prepared_row": {
+            "symbol": "RELIANCE",
+            "timestamp": "2026-10-30T09:45:00+05:30",
+            "open": "1162.90",
+            "high": "1164.00",
+            "low": "1157.10",
+            "close": "1161.30",
+            "volume": "476088"
+          }
+        },
+        {
+          "source_csv_line": 82,
+          "source_date": "Fri Oct 30 2026 09:50:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "109,849",
+          "prepared_row": {
+            "symbol": "RELIANCE",
+            "timestamp": "2026-10-30T09:50:00+05:30",
+            "open": "1161.40",
+            "high": "1165.30",
+            "low": "1161.40",
+            "close": "1161.90",
+            "volume": "109849"
+          }
+        },
+        {
+          "source_csv_line": 83,
+          "source_date": "Fri Oct 30 2026 09:55:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "55,215",
+          "prepared_row": {
+            "symbol": "RELIANCE",
+            "timestamp": "2026-10-30T09:55:00+05:30",
+            "open": "1162.20",
+            "high": "1163.20",
+            "low": "1161.30",
+            "close": "1162.60",
+            "volume": "55215"
+          }
+        }
+      ],
+      "omitted_from_candles_csv": 352
+    },
+    {
+      "source_path": "/Users/rakshitchopade/Downloads/re (1)/HDFCBANK (20261104151000000 _ 20261028151000000).csv",
+      "original_filename": "HDFCBANK (20261104151000000 _ 20261028151000000).csv",
+      "sha256": "f9a6abd2b273c9f9691a547de531dedc745f9e294c6ca676ffd019eb0a8013ad",
+      "bytes": 55852,
+      "source_mtime_ns": 1793785512000000000,
+      "total_rows": 361,
+      "selected_rows": [
+        {
+          "source_csv_line": 75,
+          "source_date": "Fri Oct 30 2026 09:15:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "571,432",
+          "prepared_row": {
+            "symbol": "HDFCBANK",
+            "timestamp": "2026-10-30T09:15:00+05:30",
+            "open": "683.30",
+            "high": "686.55",
+            "low": "683.05",
+            "close": "684.00",
+            "volume": "571432"
+          }
+        },
+        {
+          "source_csv_line": 76,
+          "source_date": "Fri Oct 30 2026 09:20:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "288,146",
+          "prepared_row": {
+            "symbol": "HDFCBANK",
+            "timestamp": "2026-10-30T09:20:00+05:30",
+            "open": "683.95",
+            "high": "685.00",
+            "low": "683.40",
+            "close": "684.10",
+            "volume": "288146"
+          }
+        },
+        {
+          "source_csv_line": 77,
+          "source_date": "Fri Oct 30 2026 09:25:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "323,478",
+          "prepared_row": {
+            "symbol": "HDFCBANK",
+            "timestamp": "2026-10-30T09:25:00+05:30",
+            "open": "684.15",
+            "high": "685.05",
+            "low": "683.25",
+            "close": "684.20",
+            "volume": "323478"
+          }
+        },
+        {
+          "source_csv_line": 78,
+          "source_date": "Fri Oct 30 2026 09:30:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "326,022",
+          "prepared_row": {
+            "symbol": "HDFCBANK",
+            "timestamp": "2026-10-30T09:30:00+05:30",
+            "open": "684.45",
+            "high": "685.70",
+            "low": "684.20",
+            "close": "685.70",
+            "volume": "326022"
+          }
+        },
+        {
+          "source_csv_line": 79,
+          "source_date": "Fri Oct 30 2026 09:35:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "157,832",
+          "prepared_row": {
+            "symbol": "HDFCBANK",
+            "timestamp": "2026-10-30T09:35:00+05:30",
+            "open": "685.50",
+            "high": "685.65",
+            "low": "683.70",
+            "close": "683.85",
+            "volume": "157832"
+          }
+        },
+        {
+          "source_csv_line": 80,
+          "source_date": "Fri Oct 30 2026 09:40:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "344,636",
+          "prepared_row": {
+            "symbol": "HDFCBANK",
+            "timestamp": "2026-10-30T09:40:00+05:30",
+            "open": "684.20",
+            "high": "684.45",
+            "low": "683.45",
+            "close": "683.65",
+            "volume": "344636"
+          }
+        },
+        {
+          "source_csv_line": 81,
+          "source_date": "Fri Oct 30 2026 09:45:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "90,559",
+          "prepared_row": {
+            "symbol": "HDFCBANK",
+            "timestamp": "2026-10-30T09:45:00+05:30",
+            "open": "683.50",
+            "high": "684.60",
+            "low": "683.50",
+            "close": "684.45",
+            "volume": "90559"
+          }
+        },
+        {
+          "source_csv_line": 82,
+          "source_date": "Fri Oct 30 2026 09:50:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "274,223",
+          "prepared_row": {
+            "symbol": "HDFCBANK",
+            "timestamp": "2026-10-30T09:50:00+05:30",
+            "open": "684.50",
+            "high": "685.50",
+            "low": "683.50",
+            "close": "683.60",
+            "volume": "274223"
+          }
+        },
+        {
+          "source_csv_line": 83,
+          "source_date": "Fri Oct 30 2026 09:55:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "404,477",
+          "prepared_row": {
+            "symbol": "HDFCBANK",
+            "timestamp": "2026-10-30T09:55:00+05:30",
+            "open": "683.60",
+            "high": "684.00",
+            "low": "682.55",
+            "close": "682.90",
+            "volume": "404477"
+          }
+        }
+      ],
+      "omitted_from_candles_csv": 352
+    },
+    {
+      "source_path": "/Users/rakshitchopade/Downloads/re (1)/NIFTY 50 (20261104151000000 _ 20261029101000000).csv",
+      "original_filename": "NIFTY 50 (20261104151000000 _ 20261029101000000).csv",
+      "sha256": "ababaf324dba9a2538ae4303f31313abd7b003514f6d906079f2bccdb3642931",
+      "bytes": 58556,
+      "source_mtime_ns": 1793785512000000000,
+      "total_rows": 361,
+      "selected_rows": [
+        {
+          "source_csv_line": 66,
+          "source_date": "Fri Oct 30 2026 09:15:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "0",
+          "prepared_row": {
+            "symbol": "NIFTY 50",
+            "timestamp": "2026-10-30T09:15:00+05:30",
+            "open": "22964.50",
+            "high": "22976.60",
+            "low": "22923.80",
+            "close": "22938.85",
+            "volume": "0"
+          }
+        },
+        {
+          "source_csv_line": 67,
+          "source_date": "Fri Oct 30 2026 09:20:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "0",
+          "prepared_row": {
+            "symbol": "NIFTY 50",
+            "timestamp": "2026-10-30T09:20:00+05:30",
+            "open": "22937.25",
+            "high": "22967.30",
+            "low": "22935.60",
+            "close": "22936.45",
+            "volume": "0"
+          }
+        },
+        {
+          "source_csv_line": 68,
+          "source_date": "Fri Oct 30 2026 09:25:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "0",
+          "prepared_row": {
+            "symbol": "NIFTY 50",
+            "timestamp": "2026-10-30T09:25:00+05:30",
+            "open": "22935.55",
+            "high": "22980.35",
+            "low": "22919.85",
+            "close": "22963.50",
+            "volume": "0"
+          }
+        },
+        {
+          "source_csv_line": 69,
+          "source_date": "Fri Oct 30 2026 09:30:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "0",
+          "prepared_row": {
+            "symbol": "NIFTY 50",
+            "timestamp": "2026-10-30T09:30:00+05:30",
+            "open": "22963.50",
+            "high": "22991.65",
+            "low": "22955.90",
+            "close": "22990.25",
+            "volume": "0"
+          }
+        },
+        {
+          "source_csv_line": 70,
+          "source_date": "Fri Oct 30 2026 09:35:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "0",
+          "prepared_row": {
+            "symbol": "NIFTY 50",
+            "timestamp": "2026-10-30T09:35:00+05:30",
+            "open": "22989.25",
+            "high": "22994.70",
+            "low": "22971.80",
+            "close": "22973.70",
+            "volume": "0"
+          }
+        },
+        {
+          "source_csv_line": 71,
+          "source_date": "Fri Oct 30 2026 09:40:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "0",
+          "prepared_row": {
+            "symbol": "NIFTY 50",
+            "timestamp": "2026-10-30T09:40:00+05:30",
+            "open": "22972.85",
+            "high": "22989.40",
+            "low": "22961.50",
+            "close": "22961.60",
+            "volume": "0"
+          }
+        },
+        {
+          "source_csv_line": 72,
+          "source_date": "Fri Oct 30 2026 09:45:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "0",
+          "prepared_row": {
+            "symbol": "NIFTY 50",
+            "timestamp": "2026-10-30T09:45:00+05:30",
+            "open": "22961.60",
+            "high": "22980.45",
+            "low": "22955.10",
+            "close": "22980.45",
+            "volume": "0"
+          }
+        },
+        {
+          "source_csv_line": 73,
+          "source_date": "Fri Oct 30 2026 09:50:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "0",
+          "prepared_row": {
+            "symbol": "NIFTY 50",
+            "timestamp": "2026-10-30T09:50:00+05:30",
+            "open": "22979.80",
+            "high": "23019.25",
+            "low": "22974.95",
+            "close": "22975.10",
+            "volume": "0"
+          }
+        },
+        {
+          "source_csv_line": 74,
+          "source_date": "Fri Oct 30 2026 09:55:00 GMT+0530 (India Standard Time)",
+          "raw_volume": "0",
+          "prepared_row": {
+            "symbol": "NIFTY 50",
+            "timestamp": "2026-10-30T09:55:00+05:30",
+            "open": "22974.90",
+            "high": "22987.50",
+            "low": "22966.45",
+            "close": "22979.10",
+            "volume": "0"
+          }
+        }
+      ],
+      "omitted_from_candles_csv": 352
+    }
+  ],
+  "stock_list": {
+    "source_path": "/Users/rakshitchopade/Downloads/Trade_Milestone_1_Starter/trade/Dev Ref/Trade_Public_Data_2026-11-01/stocks.txt",
+    "sha256": "8a68f36951f6eccb0f41f36309515b21f0885aa9595df6b69db143751bf12313",
+    "interpretation": "Existing user-supplied selection list only; no dated options eligibility claim or confirmation."
+  },
+  "input_hashes": {
+    "candles.csv": "b4c6720c810fb7d8ca3626850863713e8da0fc374ee40abc7a177a8cad5148d7",
+    "manifest.json": "c3cb80cb8ae534fa2becd92fdbf6b568b15a0b24c0d5f93eeee96cf114811343",
+    "stocks.txt": "8a68f36951f6eccb0f41f36309515b21f0885aa9595df6b69db143751bf12313"
+  }
+}

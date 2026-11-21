@@ -1,0 +1,30 @@
+{
+  "command": [
+    "/Users/rakshitchopade/Downloads/Trade_Milestone_1_Starter/trade/.venv/bin/python",
+    "-m",
+    "backend.app.intake",
+    "/Users/rakshitchopade/Downloads/Trade_Milestone_1_Starter/trade/private-data/kite-chartiq-20261030-20261104T110254383974Z/input",
+    "--output-root",
+    "/Users/rakshitchopade/Downloads/Trade_Milestone_1_Starter/trade/private-data/kite-chartiq-20261030-20261104T110254383974Z/imports"
+  ],
+  "exit_code": 1,
+  "report_path": "/Users/rakshitchopade/Downloads/Trade_Milestone_1_Starter/trade/private-data/kite-chartiq-20261030-20261104T110254383974Z/imports/20261104T110313400608Z-4ec8a7f608b0/report.json",
+  "imported_at": "2026-11-04T11:03:13.400608Z",
+  "status": "partial",
+  "accepted_bars": {
+    "INFY": 9,
+    "RELIANCE": 9,
+    "HDFCBANK": 9,
+    "NIFTY50": 9
+  },
+  "gaps": [
+    "adjustment_unknown",
+    "eligibility_review_pending",
+    "filing_missing",
+    "session_review_pending",
+    "source_review_pending"
+  ],
+  "source_and_input_bytes_preserved": true,
+  "nifty_reported_zero_volumes_preserved": 9,
+  "normalized_ohlcv_matches_selected_export_rows": true
+}

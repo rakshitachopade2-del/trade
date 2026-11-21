@@ -1,0 +1,4 @@
+trade_date,symbol,option_type,expiry,strike,contract_id,contract_name,csv_line_1based_including_header,data_row_1based_excluding_header,review_confirmed,review_reference
+2026-10-30,INFY,CE,2026-11-23,1200.00,104808,INFY26NOV1200CE,24193,24192,false,
+2026-10-30,RELIANCE,CE,2026-11-23,1200.00,125987,RELIANCE26NOV1200CE,17995,17994,false,
+2026-10-30,HDFCBANK,CE,2026-11-23,700.00,97526,HDFCBANK26NOV700CE,25680,25679,false,

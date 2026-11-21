@@ -1,0 +1,38 @@
+[
+  {
+    "symbol": "INFY",
+    "document": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+    "sha256": "032c95541aa0dcef0770818b87d5d33d415da5010a13410dc243dc466781c706",
+    "effective_date": "2026-10-30",
+    "instrument_type": "stock_option",
+    "contract_row": "CSV line 24193 (header line 1); FinInstrmId 104808; FinInstrmTp STO; INFY26NOV1200CE; TradDt 2026-10-30; retrospective final bhavcopy.",
+    "review": {
+      "confirmed": false,
+      "reference": null
+    }
+  },
+  {
+    "symbol": "RELIANCE",
+    "document": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+    "sha256": "032c95541aa0dcef0770818b87d5d33d415da5010a13410dc243dc466781c706",
+    "effective_date": "2026-10-30",
+    "instrument_type": "stock_option",
+    "contract_row": "CSV line 17995 (header line 1); FinInstrmId 125987; FinInstrmTp STO; RELIANCE26NOV1200CE; TradDt 2026-10-30; retrospective final bhavcopy.",
+    "review": {
+      "confirmed": false,
+      "reference": null
+    }
+  },
+  {
+    "symbol": "HDFCBANK",
+    "document": "BhavCopy_NSE_FO_0_0_0_20261030_F_0000.csv",
+    "sha256": "032c95541aa0dcef0770818b87d5d33d415da5010a13410dc243dc466781c706",
+    "effective_date": "2026-10-30",
+    "instrument_type": "stock_option",
+    "contract_row": "CSV line 25680 (header line 1); FinInstrmId 97526; FinInstrmTp STO; HDFCBANK26NOV700CE; TradDt 2026-10-30; retrospective final bhavcopy.",
+    "review": {
+      "confirmed": false,
+      "reference": null
+    }
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "source_url": "https://www.infosys.com/investors/reports-filings/quarterly-results/2026-2027/q2.html",
+  "evidence_method": "Issuer results page read via web tool; parsed lines 246-256. Observation recorded at the timestamp below; not a raw HTML byte archive.",
+  "observation_recorded_at": "2026-11-04T13:10:03.485611+00:00",
+  "page_title": "Results for the Second Quarter ended September 30, 2026",
+  "announcement_excerpt": "Infosys announces results for the second quarter ended September 30, 2026 on Friday, October 23, 2026.",
+  "linked_document": "Standalone and consolidated results and Regulation 33 auditors reports",
+  "supported_publication": {
+    "precision": "date_only",
+    "date": "2026-10-23"
+  },
+  "exact_publication_time": null,
+  "limitation": "Scheduled management presentation and conference-call times do not establish PDF dissemination time."
+}

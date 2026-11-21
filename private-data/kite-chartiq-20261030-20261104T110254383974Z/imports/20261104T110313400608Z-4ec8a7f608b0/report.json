@@ -1,0 +1,180 @@
+{
+  "schema_version": "intake-run-v1",
+  "coverage": {
+    "schema_version": "coverage-v1",
+    "parser_version": "local-intake-v1",
+    "status": "partial",
+    "dataset_id": "kite-chartiq-20261030",
+    "dataset_nature": "user_import",
+    "source_label": "Kite ChartIQ manual CSV export",
+    "session_date": "2026-10-30",
+    "imported_at": "2026-11-04T11:03:13.400608Z",
+    "stock_count": 3,
+    "benchmark": "NIFTY50",
+    "series": [
+      {
+        "symbol": "INFY",
+        "instrument_type": "equity",
+        "expected": 9,
+        "present": 9,
+        "missing": [],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      },
+      {
+        "symbol": "RELIANCE",
+        "instrument_type": "equity",
+        "expected": 9,
+        "present": 9,
+        "missing": [],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      },
+      {
+        "symbol": "HDFCBANK",
+        "instrument_type": "equity",
+        "expected": 9,
+        "present": 9,
+        "missing": [],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      },
+      {
+        "symbol": "NIFTY50",
+        "instrument_type": "spot_index",
+        "expected": 9,
+        "present": 9,
+        "missing": [],
+        "duplicates": 0,
+        "outside_window": 0,
+        "missing_volume": 0
+      }
+    ],
+    "membership": [
+      {
+        "symbol": "INFY",
+        "level": "user_assertion",
+        "dated_review": false
+      },
+      {
+        "symbol": "RELIANCE",
+        "level": "user_assertion",
+        "dated_review": false
+      },
+      {
+        "symbol": "HDFCBANK",
+        "level": "user_assertion",
+        "dated_review": false
+      }
+    ],
+    "universe_count": 3,
+    "list_duplicates": 0,
+    "unmapped_symbols": 0,
+    "invalid_rows": 0,
+    "outside_window": 0,
+    "duplicate_rows": 0,
+    "schema_valid": true,
+    "source_review": "pending",
+    "session_review": "pending",
+    "price_adjustment": "unknown",
+    "source_dates_known": true,
+    "retention": "permitted",
+    "filing": {
+      "status": "not_imported",
+      "symbol": null,
+      "publication_precision": "unknown",
+      "reconciliation": "unreviewed",
+      "figures_present": 0,
+      "source_known": false
+    },
+    "gaps": [
+      "adjustment_unknown",
+      "eligibility_review_pending",
+      "filing_missing",
+      "session_review_pending",
+      "source_review_pending"
+    ]
+  },
+  "provenance": {
+    "run_id": "20261104T110313400608Z-4ec8a7f608b0",
+    "first_observed_at": "2026-11-04T11:03:13.400608+00:00",
+    "parser_version": "local-intake-v1",
+    "files": {
+      "candles.csv": "b4c6720c810fb7d8ca3626850863713e8da0fc374ee40abc7a177a8cad5148d7",
+      "manifest.json": "c3cb80cb8ae534fa2becd92fdbf6b568b15a0b24c0d5f93eeee96cf114811343",
+      "stocks.txt": "8a68f36951f6eccb0f41f36309515b21f0885aa9595df6b69db143751bf12313"
+    },
+    "claimed_acquired": null,
+    "manifest": {
+      "schema_version": "local-intake-v1",
+      "dataset_id": "kite-chartiq-20261030",
+      "dataset_nature": "user_import",
+      "source_label": "Kite ChartIQ manual CSV export",
+      "source_url": null,
+      "source_date": null,
+      "as_of_date": "2026-10-30",
+      "claimed_acquired": null,
+      "session_date": "2026-10-30",
+      "timezone": "Asia/Kolkata",
+      "source_timezone": "Asia/Kolkata",
+      "sample_start": "09:15",
+      "sample_end": "10:00",
+      "interval_minutes": 5,
+      "timestamp_convention": "bar_start",
+      "price_adjustment": "unknown",
+      "retention": "permitted",
+      "retention_note": "Owner authorization dated 4 November 2026: import the four Kite ChartIQ exports and retain originals and normalized copies on the owner Mac for private, offline research. Provider permission was not independently verified.",
+      "normal_session_review": {
+        "confirmed": false,
+        "reference": null
+      },
+      "source_review": {
+        "confirmed": false,
+        "reference": null
+      },
+      "instruments": [
+        {
+          "source_symbol": "INFY",
+          "symbol": "INFY",
+          "exchange": "NSE",
+          "instrument_type": "equity",
+          "sample": true
+        },
+        {
+          "source_symbol": "RELIANCE",
+          "symbol": "RELIANCE",
+          "exchange": "NSE",
+          "instrument_type": "equity",
+          "sample": true
+        },
+        {
+          "source_symbol": "HDFCBANK",
+          "symbol": "HDFCBANK",
+          "exchange": "NSE",
+          "instrument_type": "equity",
+          "sample": true
+        },
+        {
+          "source_symbol": "NIFTY 50",
+          "symbol": "NIFTY50",
+          "exchange": "NSE",
+          "instrument_type": "spot_index",
+          "sample": true
+        }
+      ],
+      "stock_list": {
+        "file": "stocks.txt",
+        "source_label": "Owner supplied sample list",
+        "source_date": null,
+        "as_of_date": null,
+        "evidence": []
+      },
+      "filing": null
+    },
+    "observation_scope": "This run obtained these bytes at first_observed_at. No historical availability is inferred."
+  },
+  "diagnostics": []
+}
