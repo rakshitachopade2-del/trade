@@ -67,7 +67,7 @@ The API returns HTTP 503 if the required private inputs are missing or invalid, 
 | `GET /api/workspace/alerts` | Saved manual stock levels and the latest 100 scanner/manual alerts, including candle end and observation time. |
 | `POST /api/workspace/levels` | Save a symbol, positive price and `support` or `resistance` direction. An identical level is idempotent. |
 | `DELETE /api/workspace/levels/{id}` | Remove a manual watch. Previously observed alerts remain in the research history. |
-| `POST /api/workspace/start-scanner` | Open a fixed collector script in Terminal on the host Mac. The browser never receives broker credentials. |
+| `POST /api/workspace/start-scanner` | Open a fixed collector script in Terminal on the host Mac. From 15:30 IST through the end of the day the route returns HTTP 409 before opening Terminal. The browser never receives broker credentials. |
 | `POST /api/workspace/explain-rule` | Request a generic educational explanation using the host's ChatGPT-authenticated Codex CLI. The request takes no prompt or stock data. A successful result is cached for this server process. |
 
 Mutating routes check the local host and browser origin. The dashboard polls local read endpoints every 30 seconds. Times carry UTC offsets. The live scanner persists full scan inputs and reasons before presenting its shortlist. Market data, credentials and local SQLite files are excluded from version control.

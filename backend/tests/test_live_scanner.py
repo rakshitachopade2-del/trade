@@ -13,6 +13,7 @@ from backend.app import kite_watchlist, live_scanner as live, universe_capture a
 from backend.app.kite_check import CheckError, KiteHTTPError
 from backend.app.kite_capture_data import collector_lock
 from backend.app.loader import IST
+from backend.app.session_cutoff import CollectionEnded
 from backend.tests.test_kite_watchlist import cash, master, option
 
 OPEN = datetime(2026, 11, 30, 9, 15, tzinfo=IST)
@@ -97,6 +98,7 @@ class ScannerTests(unittest.TestCase):
             live.save_membership(self.path, OPEN.date(), OPEN, {"CONFLICT": 99})
 
     def test_market_reference_handles_weekends_and_rejects_shortened_session(self):
+        self.enterContext(patch.object(job, "now", return_value=OBSERVED))
         feed = Mock(auth=TOKEN)
         rows = synthetic_bars(PRIOR, [100] * 75)
         feed.candles.return_value = (rows, OPEN)
@@ -263,6 +265,7 @@ class ScannerTests(unittest.TestCase):
             load.assert_called_once_with(OPEN.date(), TOKEN, all_stocks=True)
 
     def test_throttled_requests_retry_once_and_denied_session_stops_other_reads(self):
+        self.enterContext(patch.object(job, "now", return_value=OBSERVED))
         feed = job.HistoryFeed(TOKEN)
         with patch.object(job.time, "sleep"), patch.object(job, "request_data",
                 side_effect=[KiteHTTPError(429), {"candles": []}, KiteHTTPError(403)]) as request:
@@ -272,6 +275,43 @@ class ScannerTests(unittest.TestCase):
             with self.assertRaisesRegex(CheckError, "authorization expired"):
                 feed.candles(2, OPEN, END)
         self.assertEqual(request.call_count, 3)
+
+    def test_no_scan_or_instrument_sync_starts_at_hard_stop(self):
+        for watch, sync_only in ((True, False), (False, False), (False, True)):
+            with patch.object(job, "now", return_value=OPEN.replace(hour=15, minute=30)), \
+                    patch.object(job, "interactive_authorization") as login:
+                self.assertEqual(job.run_universe(watch, sync_only), 0)
+                login.assert_not_called()
+
+    def test_watch_exits_at_deadline_without_requesting_the_closing_bar(self):
+        opening = OPEN.replace(month=12, day=7)
+        clock = [opening.replace(hour=15, minute=29, second=58)]
+        cutoff = opening.replace(hour=15, minute=25)
+        snapshot = dict(screened=1, qualified=0, message="Synthetic observation")
+        def wake(seconds):
+            clock[0] += timedelta(seconds=seconds)
+        with patch.object(job, "now", side_effect=lambda: clock[0]), \
+                patch.object(job.time, "sleep", side_effect=wake) as sleep, \
+                patch.object(job, "load_watchlist", return_value={"TEST": 7}), \
+                patch.object(job, "save_membership"), patch.object(job, "action_symbols", return_value=self.actions), \
+                patch.object(job, "previous_session", return_value=(None, None)), \
+                patch.object(job, "run_round", return_value=(snapshot, cutoff)) as scan:
+            self.assertEqual(job.collect_session(True, False, opening, opening + job.INTERVAL, auth=TOKEN), 0)
+            scan.assert_called_once()
+            sleep.assert_called_once_with(2)
+
+    def test_queued_history_request_rechecks_clock_after_rate_limit_wait(self):
+        deadline = OPEN.replace(hour=15, minute=30)
+        clock = [deadline - timedelta(milliseconds=100)]
+        def cross_deadline(_seconds):
+            clock[0] = deadline
+        with patch.object(job, "now", side_effect=lambda: clock[0]), \
+                patch.object(job.time, "sleep", side_effect=cross_deadline), \
+                patch.object(job, "request_data") as request:
+            feed = job.HistoryFeed(TOKEN)
+            with self.assertRaises(CollectionEnded):
+                feed.candles(1, OPEN, END)
+            request.assert_not_called()
 
     def test_closed_last_session_is_not_presented_as_current(self):
         end = OPEN.replace(hour=15, minute=15)

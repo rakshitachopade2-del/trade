@@ -2,6 +2,12 @@
 
 Updated: 30 November 2026 (IST).
 
+## Automatic collection stops at 15:30 IST
+
+The installed Mac schedule now runs the quarterly brief once daily at 06:00 IST. At 15:47 on 30 November the live collectors had already exited. Ran `.venv/bin/python scripts/install_morning_brief.py install` and verified with `status` that launchd had one trigger at 06:00 and the job was idle. The desk's saved views remain available after the cutoff. On days when the market session ends at 15:30, the bar first available after that deadline is outside automatic collection.
+
+The scanner, news and paper workers and earnings collector enforce the deadline. A test process blocked in a sleep exited at its shortened deadline. The actual after-hours earnings and scanner CLIs exited before contacting their sources. The local dashboard returned HTTP 200 after its server reload. `.venv/bin/python -m unittest discover -s backend/tests -q` passed 239 tests. Fixture validation and `.venv/bin/python -m pip check` passed. `npm --prefix frontend test` passed 47 tests and `npm --prefix frontend run build` passed.
+
 ## Quarterly-results coverage on 30 November
 
 The 14:58 IST brief found zero confirmed quarterly meetings or releases for 30 November through 1 December among 218 listed-options stocks. The date-filtered NSE equity calendar returned ten meeting entries. One matched the roster. POWERGRID's meeting intimation lists fundraising as its agenda. The brief also read 23 dated reports. Two of the four rolling feeds passed every check, and the dated roster came from 27 November. The status remains partial. [NSE calendar for the dates](https://www.nseindia.in/api/event-calendar?from_date=30-11-2026&to_date=01-12-2026) · [POWERGRID filing](https://nsearchives.nseindia.in/corporate/ixbrl/PRIOR_INTIMATION_2660_20261126_192925557_WEB.html)

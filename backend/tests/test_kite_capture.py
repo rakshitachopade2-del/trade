@@ -47,7 +47,7 @@ class CaptureTests(unittest.TestCase):
     def test_full_path_records_receipt_time_separately_from_bar_close(self):
         request_time = OPEN + capture.INTERVAL + timedelta(seconds=4)
         received = request_time + timedelta(seconds=2)
-        self.clock.side_effect = [request_time, request_time, request_time, request_time, received]
+        self.clock.side_effect = [request_time] * 6 + [received]
         self.http.return_value = {"candles": fictional_rows(2)}  # Includes a still-forming bar.
         self.assertEqual(capture.collect(), 0)
         method, target = self.http.call_args.args
@@ -64,12 +64,20 @@ class CaptureTests(unittest.TestCase):
         self.assertIn("INFY 1/1", self.output.getvalue())
         self.assertIn("Excluded", self.output.getvalue())
 
-    def test_no_bars_after_close_is_incomplete(self):
-        self.clock.return_value = OPEN.replace(hour=19)
-        self.http.return_value = {"candles": []}
-        self.assertEqual(capture.collect(watch=True), 1)
-        self.assertIn("INFY 0/72", self.output.getvalue())
+    def test_at_and_after_1530_do_not_login_or_fetch(self):
+        for moment in (OPEN.replace(hour=15, minute=30), OPEN.replace(hour=19)):
+            self.clock.return_value = moment
+            for watch in (True, False):
+                self.assertEqual(capture.collect(watch=watch), 0)
+        self.session_login.assert_not_called()
+        self.http.assert_not_called()
         self.sleep.assert_not_called()
+
+    def test_pilot_login_completed_at_deadline_stops_before_instrument_lookup(self):
+        self.clock.side_effect = [OPEN.replace(hour=15, minute=29), OPEN.replace(hour=15, minute=30)]
+        self.assertEqual(capture.collect(watch=True), 0)
+        self.session_login.assert_called_once()
+        self.instruments.assert_not_called()
 
     def test_watch_catches_up_and_resumes_after_partial_failure(self):
         self.instruments.return_value = {"INFY": 11, "TCS": 22}

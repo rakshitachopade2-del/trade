@@ -6,12 +6,15 @@ import platform
 import shutil
 import subprocess
 import sys
+from datetime import datetime
 from tempfile import TemporaryDirectory
 from threading import Lock
 
 from fastapi import APIRouter, Depends, HTTPException
 
 from .workspace_alerts import local_write
+from .loader import IST
+from .session_cutoff import collection_deadline
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,6 +36,9 @@ Answer in plain text using only the information in this prompt."""
 
 @router.post("/start-scanner")
 def start_scanner():
+    now = datetime.now(IST)
+    if now >= collection_deadline(now):
+        raise HTTPException(409, detail="The scanner is closed for the day (15:30 IST).")
     if sys.platform != "darwin":
         raise HTTPException(409, detail="Run the collector command in a terminal on the host computer.")
     script = ROOT / "scripts" / "Start Chart Scanner.command"

@@ -42,7 +42,7 @@ Zerodha staff report that market-data endpoints have no separate daily or per-mi
 
 ## Capture the first chart session
 
-Run this from the same repository and Terminal on a trading weekday at or after **09:20 IST**. Enter your app credentials at the hidden prompts and sign in to Kite in the browser. The earlier connection test kept its login in memory only.
+Run this from the same repository and Terminal on a trading weekday once the first candle closes at **09:20 IST** and before **15:30 IST**. Enter your app credentials at the hidden prompts and sign in to Kite in the browser. The earlier connection test kept its login in memory only.
 
 ```sh
 python3 -m backend.app.kite_capture --watch
@@ -52,13 +52,13 @@ The pilot checks INFY, RELIANCE, TCS, HDFCBANK and ICICIBANK against the NSE equ
 
 Each round requests the session's completed five-minute **cash-stock** candles. A line such as `INFY 2/2` means both bars expected through the displayed cutoff were present. Each record has its bar end and the time the response was actually received. Repeated reads preserve later corrections and the original observation. A shorter count indicates missing bars. A later poll or same-day restart can pick up newly available data. [Kite historical candles](https://kite.trade/docs/connect/v3/historical/)
 
-Keep the Mac awake while capturing. The collector polls through the regular 15:30 close, or you can press **Control-C** to stop early. Omit `--watch` for one capture, including a same-day catch-up after close. Weekend and pre-open runs exit before login. The pilot uses regular weekday hours and does not maintain an exchange holiday or special-session calendar.
+Keep the Mac awake while capturing. Automatic collection stops by 15:30 IST. Press **Control-C** to stop early. Omit `--watch` for one capture during collection hours. Weekend and pre-open runs exit before login. The pilot uses regular weekday hours and does not maintain an exchange holiday or special-session calendar.
 
 The local SQLite file is `private-data/kite/cash-candles.sqlite`. Its `candle_observations` view contains the first version of each bar and subsequent price or volume revisions. The five-stock collector stores diagnostic receipts. Use the full-universe command below to populate the daily research dashboard.
 
 ## Daily full-universe chart scanner
 
-Open the **Research desk** and select **Open scanner login**. Sign in from 06:00 IST on a trading weekday on this Mac using the hidden Terminal prompts and Kite's browser login. Premarket sign-in waits for the first completed candle at 09:20 IST. Use the following standalone command from the repository if you prefer Terminal.
+Open the **Research desk** and select **Open scanner login**. Sign in on this Mac using the hidden Terminal prompts and Kite's browser login. The login window opens at 06:00 IST on trading weekdays and closes at 15:30 IST. Premarket sign-in waits for the first completed candle at 09:20 IST. Use the following standalone command from the repository if you prefer Terminal.
 
 ```sh
 .venv/bin/python -m backend.app.kite_capture --universe --watch

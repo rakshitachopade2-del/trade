@@ -18,6 +18,7 @@ from .live_scanner import assess_stock, save_membership, save_scan, timestamp
 from .loader import IST, parse_timestamp
 from .live_relative import INDEX_NAME, observed_market, unknown_market
 from .relative_moves import RETURN_BARS
+from .session_cutoff import check_collection, collection_deadline
 
 ACTIONS_URL = "https://www.nseindia.com/api/corporates-corporateActions"
 INDEX = INDEX_NAME
@@ -32,6 +33,7 @@ class HistoryFeed:
 
     def __init__(self, auth):
         self.auth = auth
+        self.deadline = collection_deadline(now())
         self.lock = threading.Lock()
         self.next_start = 0.0
         self.denied = False
@@ -41,11 +43,13 @@ class HistoryFeed:
         path = f"/instruments/historical/{token}/5minute?{query}"
         for attempt in range(2):
             with self.lock:
+                check_collection(self.deadline, now())
                 if self.denied:
                     raise CheckError("Kite authorization expired. Sign in again from the collector.")
                 time.sleep(max(0, self.next_start - time.monotonic()))
                 self.next_start = time.monotonic() + 0.37
             requested = now()
+            check_collection(self.deadline, requested)
             try:
                 result = request_data("GET", path, authorization=self.auth)
             except KiteHTTPError as exc:
@@ -81,6 +85,7 @@ def dated_rows(rows):
 
 
 def previous_session(feed, opening):
+    check_collection(collection_deadline(opening), now())
     quote = request_data("GET", "/quote/ltp?" + urlencode({"i": INDEX}), authorization=feed.auth)
     identity = quote.get(INDEX)
     token = identity.get("instrument_token") if isinstance(identity, dict) else None
@@ -165,6 +170,8 @@ def market_context(feed, cutoff, evidence):
 
 def run_round(feed, tokens, previous, priors, membership_seen, actions, path=DATABASE, previous_evidence=None):
     clock = now()
+    deadline = collection_deadline(membership_seen)
+    check_collection(deadline, clock)
     opening = clock.replace(hour=9, minute=15, second=0, microsecond=0)
     end_time = continuous_close(clock.date(), cas_eligible=True)
     if end_time is None:
@@ -182,11 +189,13 @@ def run_round(feed, tokens, previous, priors, membership_seen, actions, path=DAT
         cas_members.update(prior_cas["members"])
         non_cas_members.update(prior_cas.get("ineligible_members", []))
 
+    cycle_end = deadline if cutoff == close else min(deadline, cutoff + INTERVAL)
+
     def get_one(item):
         symbol, token = item
         prior = None if symbol in excluded else priors.get(symbol)
         reference = None
-        if cutoff != close and now() >= cutoff + INTERVAL:
+        if now() >= cycle_end:
             return symbol, "cycle_deadline", None, None, None, [], prior, reference
         try:
             if prior is None and previous is not None and symbol not in excluded:
@@ -194,7 +203,7 @@ def run_round(feed, tokens, previous, priors, membership_seen, actions, path=DAT
                 closing = continuous_close(previous, cas_eligible=status)
                 if closing is not None:
                     prior, reference = reference_at(feed, token, previous, cutoff, closing)
-                if cutoff != close and now() >= cutoff + INTERVAL:
+                if now() >= cycle_end:
                     return symbol, "cycle_deadline", None, None, None, [], prior, reference
             state, setup, price, seen, rows = stock_at(feed, symbol, token, cutoff, prior)
             if symbol in excluded and price is not None:
@@ -230,10 +239,13 @@ def run_round(feed, tokens, previous, priors, membership_seen, actions, path=DAT
 
 def run_universe(watch=False, sync_only=False):
     today = now()
+    if today >= collection_deadline(today):
+        print("Live collection has ended for today at 15:30 IST.")
+        return 0
     first = today.replace(hour=9, minute=20, second=0, microsecond=0)
     earliest = first.replace(hour=6, minute=0) if watch else first
     if not sync_only and (today.weekday() >= 5 or today < earliest):
-        print(f"Run on a trading weekday at or after {earliest:%H:%M} IST. --sync-universe works outside market hours.")
+        print(f"Run on a trading weekday at or after {earliest:%H:%M} IST. --sync-universe can run before the open.")
         return 0
     with collector_lock(DATABASE):
         return collect_session(watch, sync_only, today, first)
@@ -251,6 +263,9 @@ def dated_cas_reference(day, tokens):
 
 
 def collect_session(watch, sync_only, today, first, *, auth=None):
+    deadline = collection_deadline(today)
+    if now() >= deadline:
+        return 0
     if auth is None:
         auth = interactive_authorization()
     clock = now()
@@ -261,6 +276,8 @@ def collect_session(watch, sync_only, today, first, *, auth=None):
             clock = now()
     if clock.date() != today.date():
         raise CheckError("The date changed after sign-in. Restart to obtain today's instrument list.")
+    if clock >= deadline:
+        return 0
     tokens = load_watchlist(today.date(), auth, all_stocks=True)
     observed = now()
     if observed.date() != today.date():
@@ -283,7 +300,7 @@ def collect_session(watch, sync_only, today, first, *, auth=None):
     actions = None
     next_action_check = 0.0
     priors = {}
-    while True:
+    while now() < deadline:
         if now().date() != today.date():
             raise CheckError("The trading date changed. Restart the collector for the new session.")
         if actions is None or time.monotonic() >= next_action_check:
@@ -312,4 +329,6 @@ def collect_session(watch, sync_only, today, first, *, auth=None):
               f" | {snapshot['message']}", flush=True)
         if not watch or cutoff.time() == closing:
             return 0
-        time.sleep(max(0, (cutoff + INTERVAL + timedelta(seconds=10) - now()).total_seconds()))
+        next_round = min(deadline, cutoff + INTERVAL + timedelta(seconds=10))
+        time.sleep(max(0, (next_round - now()).total_seconds()))
+    return 0

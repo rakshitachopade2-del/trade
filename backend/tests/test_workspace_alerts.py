@@ -49,6 +49,17 @@ class AlertTests(unittest.TestCase):
             self.scan(minute, price, candidates)
         self.assertEqual(self.events(), [("scanner", 109), ("scanner", 108)])
 
+    def test_scanner_launch_at_cutoff_does_not_open_terminal(self):
+        app = FastAPI()
+        app.include_router(workspace_tools.router)
+        client = TestClient(app, base_url="http://127.0.0.1:8000")
+        with patch.object(workspace_tools, "datetime") as clock, patch.object(workspace_tools.subprocess, "run") as run:
+            clock.now.return_value = self.open.replace(hour=15, minute=30)
+            response = client.post("/api/workspace/start-scanner")
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("15:30 IST", response.json()["detail"])
+        run.assert_not_called()
+
     def test_local_crud_and_origin(self):
         app = FastAPI()
         app.include_router(alerts.router)

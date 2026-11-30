@@ -13,6 +13,7 @@ from .cas_evidence import prior_cas_evidence
 from .kite_capture_data import DATABASE, INTERVAL, SOURCE, completed_rows, continuous_close
 from .kite_check import CheckError
 from .loader import IST, parse_timestamp
+from .session_cutoff import collection_deadline, run_collection_cli
 
 LEGACY = "cash-level-review-live-v1"
 
@@ -151,6 +152,24 @@ def recheck(path, day, *, clock=lambda: datetime.now(IST), evidence_reader=prior
                           market_context=market, prior_levels=levels, replay_origin=origin)
 
 
+def run_session(session, close, watch):
+    end = datetime.combine(session, close, IST)
+    deadline = end + 2 * INTERVAL
+    if watch:
+        deadline = min(deadline, collection_deadline(end))
+    while datetime.now(IST) < deadline:
+        scan = recheck(Path(DATABASE), session)
+        if scan:
+            print(f"{scan['bar_end']} | published {scan['as_of']} | {scan['screened']} screened | "
+                  f"{scan['qualified']} qualified", flush=True)
+            if parse_timestamp(scan["bar_end"]).time() == close:
+                break
+        remaining = (deadline - datetime.now(IST)).total_seconds()
+        if not watch or remaining <= 0:
+            break
+        clock_time.sleep(min(4, remaining))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--session", type=date.fromisoformat, required=True)
@@ -159,17 +178,10 @@ def main():
     close = continuous_close(args.session, cas_eligible=True, regular=args.session.weekday() < 5)
     if close is None or args.session != datetime.now(IST).date():
         parser.error("Select the current regular session on the host Mac.")
-    deadline = datetime.combine(args.session, close, IST) + 2 * INTERVAL
-    while datetime.now(IST) <= deadline:
-        scan = recheck(Path(DATABASE), args.session)
-        if scan:
-            print(f"{scan['bar_end']} | published {scan['as_of']} | {scan['screened']} screened | "
-                  f"{scan['qualified']} qualified", flush=True)
-            if parse_timestamp(scan["bar_end"]).time() == close:
-                break
-        if not args.watch:
-            break
-        clock_time.sleep(4)
+    if args.watch:
+        run_collection_cli(lambda: run_session(args.session, close, True))
+    else:
+        run_session(args.session, close, False)
 
 
 if __name__ == "__main__":

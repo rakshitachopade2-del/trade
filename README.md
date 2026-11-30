@@ -31,7 +31,7 @@ Selected stock charts show the most recent complete 15-minute, 30-minute, one-ho
 
 ### Run the morning brief
 
-From the project folder on macOS, run the following once to register the per-user schedule. The additional evening captures preserve notices as the exchange rolls its feeds. Keep the Mac awake, online and logged in for on-time collection. After sleep the actual receipt time governs what the brief can show. macOS uses its local time zone, which the installer checks for India Standard Time.
+From the project folder on macOS, run the following once to register the per-user schedule. The quarterly brief runs once daily at 06:00 IST. Automatic collection stops by 15:30 IST. Filings published after the cutoff can first appear in a later brief. Keep the Mac awake, online and logged in for on-time collection. After sleep the actual receipt time governs what the brief can show. macOS uses its local time zone, which the installer checks for India Standard Time.
 
 ```sh
 .venv/bin/python scripts/install_morning_brief.py install

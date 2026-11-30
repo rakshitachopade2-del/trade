@@ -13,6 +13,7 @@ from . import catalyst_sources
 from .exchange_brief import connect, database
 from .kite_capture_data import DATABASE, continuous_close
 from .loader import IST
+from .session_cutoff import CollectionEnded, check_collection, collection_deadline, run_collection_cli
 from .workspace_catalysts import persist_decisions, review_scan
 
 LOG = logging.getLogger(__name__)
@@ -42,7 +43,16 @@ def watch(stop, *, once=False):
     close = continuous_close(start.date(), cas_eligible=True)
     if close is None or start.time() < time(6):
         return
-    deadline = datetime.combine(start.date(), close, IST) + timedelta(minutes=10)
+    deadline = min(datetime.combine(start.date(), close, IST) + timedelta(minutes=10), collection_deadline(start))
+    if start >= deadline or stop.is_set():
+        return
+
+    def fetch(url):
+        check_collection(deadline, datetime.now(IST))
+        if stop.is_set():
+            raise CollectionEnded()
+        return catalyst_sources.fetch_public(url)
+
     news_path = database()
     news_path.parent.mkdir(mode=0o700, exist_ok=True, parents=True)
     lock_path = news_path.with_suffix(".catalysts.lock")
@@ -53,18 +63,23 @@ def watch(stop, *, once=False):
             return
         cursor = ""
         previous_check = None
-        while not stop.is_set() and datetime.now(IST) <= deadline:
+        while not stop.is_set() and datetime.now(IST) < deadline:
             try:
-                checks = catalyst_sources.capture(news_path)
+                checks = catalyst_sources.capture(news_path, fetch=fetch)
+                if stop.is_set() or datetime.now(IST) >= deadline:
+                    break
                 latest_check = max((row["checked_at"] for row in checks if row["checked_at"]), default=None)
                 news_at = datetime.fromisoformat(latest_check) if latest_check and latest_check != previous_check else None
                 cursor = save_new_reviews(DATABASE, news_path, start.date(), datetime.now(IST), cursor, news_at=news_at)
                 previous_check = latest_check
+            except CollectionEnded:
+                break
             except (sqlite3.Error, OSError, ValueError) as exc:
                 LOG.warning("Catalyst collection will retry after %s", type(exc).__name__)
                 if once:
                     raise
-            if once or stop.wait(45):
+            remaining = (deadline - datetime.now(IST)).total_seconds()
+            if once or remaining <= 0 or stop.wait(min(45, remaining)):
                 break
 
 
@@ -88,4 +103,5 @@ def watch_with_scanner():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--once", action="store_true", help="Run one capture and archive pass.")
-    watch(Event(), once=parser.parse_args().once)
+    once = parser.parse_args().once
+    run_collection_cli(lambda: watch(Event(), once=once))

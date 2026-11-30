@@ -19,6 +19,7 @@ from .kite_capture_data import DATABASE, continuous_close
 from .loader import IST, parse_timestamp
 from .paper_outcomes import OUTCOME_RULE_VERSION, entry_at, score_signal
 from .paper_signals import CHART_RULE, NEWS_RULE, RELATIVE_RULE, SIGNAL_RULE, freeze_signals
+from .session_cutoff import collection_deadline, run_collection_cli
 
 VERSION = "live-cash-paper-v1"
 LEDGER = DATABASE.parents[1] / "strategies" / "paper-tests.sqlite3"
@@ -216,25 +217,28 @@ def paper_tests():
 
 
 def watch(stop):
-    day = clock().date()
+    start = clock()
+    day = start.date()
     close = continuous_close(day, cas_eligible=True)
     if close is None:
         return
-    deadline = datetime.combine(day, close, IST) + timedelta(minutes=12)
+    deadline = min(datetime.combine(day, close, IST) + timedelta(minutes=12), collection_deadline(start))
+    if start >= deadline or stop.is_set():
+        return
     LEDGER.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with LEDGER.with_suffix(".lock").open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return
-        while clock() <= deadline:
+        while not stop.is_set() and clock() < deadline:
             try:
                 run_once()
             except (OSError, sqlite3.Error, ValueError):
                 LOG.exception("Could not update the local paper tests")
-            if stop.is_set():
+            remaining = (deadline - clock()).total_seconds()
+            if remaining <= 0 or stop.wait(min(20, remaining)):
                 return
-            stop.wait(20)
 
 
 def main():
@@ -242,7 +246,7 @@ def main():
     parser.add_argument("--watch", action="store_true", help="Check saved scanner observations through the session close.")
     args = parser.parse_args()
     if args.watch:
-        watch(Event())
+        run_collection_cli(lambda: watch(Event()))
     else:
         run_once()
         print(json.dumps(report(), indent=2, allow_nan=False))

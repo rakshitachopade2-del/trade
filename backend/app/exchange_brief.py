@@ -19,6 +19,7 @@ from fastapi import APIRouter
 from . import nse_earnings as nse
 from .earnings_calendar import brief_window
 from .loader import IST
+from .session_cutoff import check_collection, collection_deadline, run_collection_cli
 
 BRIEF_DB = Path(__file__).resolve().parents[2] / "private-data" / "earnings" / "brief.sqlite3"
 RULE_VERSION = "nse-quarterly-brief-v2"
@@ -111,12 +112,15 @@ def displayed_notices(records, eligible, start, end):
 def collect(path=None, clock=now_ist, fetch=nse.read_url):
     path = Path(path) if path is not None else database()
     started = clock().astimezone(IST)
+    deadline = collection_deadline(started)
+    check_collection(deadline, started)
     snapshot = base(started)
     sources, fresh, report_updates = snapshot["sources"], [], {}
     uncertain, archived = set(), set()
     faults = []
 
     def get(url):
+        check_collection(deadline, clock())
         try:
             return fetch(url)
         except HTTPError as exc:
@@ -155,7 +159,7 @@ def collect(path=None, clock=now_ist, fetch=nse.read_url):
         saved = dict(db.execute("SELECT day, data FROM reports WHERE day >= ?",
                                 ((started.date() - timedelta(days=BACKFILL_DAYS)).isoformat(),)))
         absent, errors = [], []
-        last_day = started.date() if started.time() >= time(17) else started.date() - timedelta(days=1)
+        last_day = started.date() - timedelta(days=1)
         newest_url = None
         for offset in reversed(range(BACKFILL_DAYS)):
             day = last_day - timedelta(days=offset)
@@ -243,6 +247,7 @@ def collect(path=None, clock=now_ist, fetch=nse.read_url):
         with db:
             db.execute("BEGIN IMMEDIATE")
             finished = clock().astimezone(IST)
+            check_collection(deadline, finished)
             if finished.date() != started.date():
                 raise ValueError("Collection crossed midnight in India; run again for the new window")
             existing = db.execute("SELECT data FROM runs WHERE as_of = ?", (finished.isoformat(),)).fetchone()
@@ -310,12 +315,15 @@ def workspace_earnings():
     return read_brief()
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
+def collect_and_report():
     result = collect()
     print(json.dumps(result, indent=2))
     return int(result["status"] == "unavailable")
+
+
+def main():
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    return run_collection_cli(collect_and_report)
 
 
 if __name__ == "__main__":

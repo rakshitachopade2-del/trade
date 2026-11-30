@@ -14,6 +14,7 @@ from zipfile import ZipFile
 from backend.app import nse_earnings as nse
 from backend.app.exchange_brief import collect, displayed_notices, read_brief
 from backend.app.loader import IST
+from backend.app.session_cutoff import CollectionEnded
 
 
 FRIDAY = datetime(2026, 10, 30, 6, tzinfo=IST)
@@ -81,6 +82,22 @@ class ExchangeBriefTests(unittest.TestCase):
 
     def run_brief(self):
         return collect(self.path, lambda: self.time, self.fetch)
+
+    def test_close_blocks_late_starts_and_stops_in_progress_brief(self):
+        self.run_brief()
+        self.time = FRIDAY.replace(hour=15, minute=30)
+        self.downloads.clear()
+        with self.assertRaises(CollectionEnded):
+            self.run_brief()
+        self.assertEqual(self.downloads, [])
+        self.time -= timedelta(seconds=1)
+        def last_request(url):
+            self.time += timedelta(seconds=1)
+            return self.fetch(url)
+        with self.assertRaises(CollectionEnded):
+            collect(self.path, lambda: self.time, last_request)
+        self.assertEqual(len(self.downloads), 1)
+        self.assertEqual(read_brief(self.path, self.time)["as_of"], FRIDAY.isoformat())
 
     def test_calendar_cross_checks_eligible_meetings_without_backdating(self):
         def meeting(symbol, day, purpose):

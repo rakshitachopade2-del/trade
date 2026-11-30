@@ -25,8 +25,7 @@ def config():
     logs = Path.home() / "Library" / "Logs" / "Trade Research Desk"
     logs.mkdir(mode=0o700, parents=True, exist_ok=True)
     return {"Label": LABEL, "ProgramArguments": [str(ROOT / ".venv/bin/python"), "-m", "backend.app.exchange_brief"],
-            "WorkingDirectory": str(ROOT), "StartCalendarInterval": [{"Hour": hour, "Minute": minute}
-                for hour, minute in ((6, 0), (21, 0), (23, 50))],
+            "WorkingDirectory": str(ROOT), "StartCalendarInterval": [{"Hour": 6, "Minute": 0}],
             "StandardOutPath": str(logs / "quarterly-brief.log"), "StandardErrorPath": str(logs / "quarterly-brief.err"),
             "Umask": 0o077, "ProcessType": "Background"}
 
@@ -70,7 +69,7 @@ def main():
             loaded = False
     if not loaded:
         launchctl("bootstrap", DOMAIN, str(PLIST))
-    print("Registered daily captures at 06:00, 21:00 and 23:50 IST.")
+    print("Registered the daily quarterly brief at 06:00 IST.")
     return 0
 
 

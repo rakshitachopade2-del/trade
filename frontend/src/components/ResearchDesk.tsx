@@ -133,7 +133,7 @@ function CollectorHelp({ launch }: { launch: boolean }) {
       <summary>Start the market scanner</summary>
       <p>
         On a trading weekday, you can sign in from 06:00 IST. Collection begins after the first five-minute
-        candle closes at 09:20 IST. Ranking needs 20 completed candles.
+        candle closes at 09:20 IST. Ranking needs 20 completed candles. Automatic collection stops by 15:30 IST.
       </p>
       {launch && <LaunchScanner />}
       <code>python3 -m backend.app.kite_capture --universe --watch</code>
@@ -230,12 +230,13 @@ const chartState = {
   closed: 'Session closed',
   partial: 'Partial coverage',
 };
-function EmptyChartMessage({ scan }: { scan: Charts }) {
+function EmptyChartMessage({ scan, afterCutoff }: { scan: Charts; afterCutoff: boolean }) {
   if (scan.state === 'waiting') {
     return (
       <>
-        <h3>Waiting for market candles</h3>
-        <p>The local collector checks stocks with listed options after each five-minute close.</p>
+        <h3>{afterCutoff ? 'No saved market candles' : 'Waiting for market candles'}</h3>
+        <p>{afterCutoff ? 'Scanner closed for today at 15:30 IST.' :
+          'The local collector checks stocks with listed options after each five-minute close.'}</p>
       </>
     );
   }
@@ -268,6 +269,8 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
   const feed = useDeskFeed(load, pin === null);
   const [selection, setSelection] = useState('');
   const d = feed.data;
+  const afterCutoff = time(new Date().toISOString()) >= '15:30';
+  const canLaunch = pin === null && !afterCutoff;
   const reviewedAt = d?.ranked.find((row) => row.catalyst?.later_review)?.catalyst?.later_review?.as_of;
   const ranked = d?.ranked ?? [];
   const stock = ranked.find((x) => x.symbol === selection) ?? ranked[0];
@@ -290,7 +293,7 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
           <div className={styles.strip}>
             <div>
               <Status
-                text={pin !== null ? 'Pinned capture' : chartState[d.state]}
+                text={pin !== null ? 'Pinned capture' : chartState[afterCutoff && d.state === 'waiting' ? 'closed' : d.state]}
                 good={pin === null && d.state === 'current'}
               />
               {d.bar_end && <span className={styles.meta}>Candle cutoff {stamp(d.bar_end)}</span>}
@@ -339,10 +342,10 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
           ) : (
             <div className={styles.empty}>
               <div>
-                <EmptyChartMessage scan={d} />
+                <EmptyChartMessage scan={d} afterCutoff={pin === null && afterCutoff} />
               </div>
               <div className={styles.emptyActions}>
-                {d.state === 'waiting' && <LaunchScanner />}
+                {canLaunch && d.state === 'waiting' && <LaunchScanner />}
                 <a className={styles.secondaryLink} href="#moves">Open live moves &amp; news</a>
                 <a className={styles.secondaryLink} href="/history">
                   Explore historical charts <span aria-hidden="true">↗</span>
@@ -352,7 +355,7 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
           )}
           <div className={styles.tools}>
             <Coverage data={d} />
-            <CollectorHelp launch={d.state !== 'waiting'} />
+            <CollectorHelp launch={canLaunch && d.state !== 'waiting'} />
           </div>
         </>
       )}

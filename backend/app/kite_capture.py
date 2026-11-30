@@ -11,6 +11,7 @@ from .kite_capture_data import DATABASE, INTERVAL, collector_lock, continuous_cl
 from .kite_check import CheckError, interactive_authorization, request_data
 from .kite_watchlist import WATCHLIST, load_watchlist
 from .loader import IST
+from .session_cutoff import check_collection, collection_deadline, run_collection_cli
 
 
 PUBLICATION_DELAY = timedelta(seconds=10)
@@ -30,10 +31,12 @@ def capture_round(tokens, authorization, eligibility_observed_at, opening, closi
     counts = []
     new_observations = 0
     complete = True
+    deadline = collection_deadline(opening)
     for index, (symbol, token) in enumerate(tokens.items()):
         if index:
             time.sleep(0.4)  # Kite allows three historical requests per second.
         requested = now()
+        check_collection(deadline, requested)
         if requested.date() != opening.date():
             raise CheckError("The session date changed. Restart the collector for the new session.")
         try:
@@ -57,6 +60,9 @@ def collect(watch=False):
     today = now()
     opening = datetime.combine(today.date(), wall_time(9, 15), IST)
     end_time = continuous_close(today.date(), cas_eligible=True)
+    if today >= collection_deadline(today):
+        print("Live collection has ended for today at 15:30 IST.")
+        return 0
     if end_time is None or today < opening + INTERVAL:
         print("Run on a trading weekday at or after 09:20 IST, when the first five-minute bar has closed.")
         return 0
@@ -66,7 +72,10 @@ def collect(watch=False):
 
 
 def collect_pilot(watch, today, opening, closing):
+    deadline = collection_deadline(today)
     authorization = interactive_authorization()
+    if now() >= deadline:
+        return 0
     tokens = load_watchlist(today.date(), authorization)
     eligibility_observed_at = now()
     if not tokens:
@@ -76,15 +85,16 @@ def collect_pilot(watch, today, opening, closing):
     if missing:
         print(f"Excluded by instrument lookup: {', '.join(missing)}", flush=True)
 
-    while True:
+    while now() < deadline:
         end, complete = capture_round(tokens, authorization, eligibility_observed_at, opening, closing, DATABASE)
         if not watch or end == closing:
             if not complete:
                 print("Coverage is incomplete. Rerun today to pick up any bars Kite publishes later.", flush=True)
             return 0 if complete else 1
         # Sleeping through a boundary is fine: each round reloads the session to date.
-        next_fetch = end + INTERVAL + PUBLICATION_DELAY
+        next_fetch = min(end + INTERVAL + PUBLICATION_DELAY, deadline)
         time.sleep(max(0, (next_fetch - now()).total_seconds()))
+    return 0
 
 
 def main():
@@ -96,6 +106,10 @@ def main():
     args = parser.parse_args()
     if args.sync_universe and args.watch:
         parser.error("--sync-universe is a one-time operation")
+    return run_collection_cli(lambda: run(args))
+
+
+def run(args):
     try:
         if args.universe or args.sync_universe:
             from .universe_capture import run_universe

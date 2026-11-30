@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearchDesk from '../src/components/ResearchDesk';
 import { catalystFixture } from './catalystFixture';
 import { jsonResponse } from './fixtures';
@@ -83,6 +83,7 @@ const calendar = {
   unresolved: [{ symbol: 'TESTCO', event_date: '2026-12-01', purpose: 'Financial results' }],
 };
 beforeEach(() => window.history.replaceState({}, '', '/desk'));
+afterEach(() => vi.useRealTimers());
 function mockRoutes(chartPayload: unknown = waiting, earningsPayload: unknown = brief) {
   const levels: { id: number; symbol: string; price: number; direction: string; created_at: string }[] = [];
   const mock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -147,6 +148,8 @@ describe('daily desk', () => {
     if (state === 'stale') expect(screen.getByText('Stale scan')).toBeVisible();
   });
   it('offers an explicit login action and keeps source failures distinct from a clean earnings calendar', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(asOf));
     const user = userEvent.setup();
     const fetch = mockRoutes();
     render(<ResearchDesk />);
@@ -167,6 +170,16 @@ describe('daily desk', () => {
     expect(screen.getByRole('heading', { name: 'No confirmed quarterly notices in the sources checked' })).toBeVisible();
     expect(screen.getByText(/an eligible company could still have results scheduled/i)).toBeVisible();
     expect(screen.getByText('Mock source', { exact: false }).closest('details')).toHaveAttribute('open');
+  });
+  it('closes scanner login at 15:30 IST while keeping saved research accessible', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-30T15:30:00+05:30'));
+    const fetch = mockRoutes();
+    render(<ResearchDesk />);
+    expect(await screen.findByText('Scanner closed for today at 15:30 IST.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Open scanner login' })).toBeNull();
+    expect(screen.getByRole('link', { name: /Explore historical charts/ })).toHaveAttribute('href', '/history');
+    expect(fetch.mock.calls.some(([u]) => String(u).includes('start-scanner'))).toBe(false);
   });
   it.each([
     ['ready', 'No quarterly notices found for this window'],
