@@ -8,6 +8,7 @@ Updated: 30 November 2026 (IST).
 - `npm --prefix frontend test` passed all 38 tests. `npm --prefix frontend run build` passed TypeScript checks and built 65 modules. `.venv/bin/python -m pip check` and `git diff --cached --check` both passed. The browser suite was skipped in this release check because its test server needs the running desk's port.
 - The repository includes the strategy rules, aggregate comparisons, and public filing references. Original research notes with individual price observations are retained under the ignored `private-data/release-notes/` directory on the owner's Mac.
 - The 30 November attempt to publish `3eabcdf` with `git push origin main` returned HTTP 403. GitHub reported read access for the active account and no pending invitation to this repository. At that check `git ls-remote origin refs/heads/main` still returned `a407e04`.
+- The retry of `git push origin main` published all four pending commits. `git ls-remote origin refs/heads/main` confirmed GitHub had advanced to `b9c8ff9`.
 
 ## Local paper testing from 30 November, 12:56 IST
 
