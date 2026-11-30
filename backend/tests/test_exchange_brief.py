@@ -2,6 +2,7 @@
 
 import gzip
 import io
+import json
 import tempfile
 import unittest
 from datetime import date, datetime, timedelta
@@ -56,9 +57,12 @@ class ExchangeBriefTests(unittest.TestCase):
         self.downloads = []
         self.older = date(2026, 10, 15)
         self.time = FRIDAY
+        self.calendar = []
 
     def fetch(self, url):
         self.downloads.append(url)
+        if url.startswith(nse.CALENDAR_API + "?"):
+            return json.dumps(self.calendar).encode()
         if url == nse.EQUITIES:
             return EQUITIES
         if "/content/fo/" in url:
@@ -77,6 +81,53 @@ class ExchangeBriefTests(unittest.TestCase):
 
     def run_brief(self):
         return collect(self.path, lambda: self.time, self.fetch)
+
+    def test_calendar_cross_checks_eligible_meetings_without_backdating(self):
+        def meeting(symbol, day, purpose):
+            return dict(symbol=symbol, date=day, purpose=purpose, bm_desc="")
+        self.calendar = [
+            meeting("TEST", "30-Oct-2026", "Fund Raising"),
+            meeting("TEST", "31-Oct-2026", "Annual results"),
+            meeting("OTHER", "01-Nov-2026", "Quarterly results"),
+            meeting("TEST", "01-Nov-2026", "Quarterly and annual financial results"),
+            meeting("TEST", "02-Nov-2026", "Financial results"),
+        ]
+        before = self.run_brief()
+        check = before["calendar_check"]
+        self.assertEqual(check["source_url"], nse.CALENDAR_API + "?from_date=30-10-2026&to_date=02-11-2026")
+        self.assertEqual((check["status"], check["window_rows"], check["eligible_rows"]), ("checked", 5, 4))
+        self.assertEqual(check["observed_at"], FRIDAY.isoformat())
+        self.assertEqual(check["unresolved"], [
+            dict(symbol="TEST", event_date="2026-11-02", purpose="Financial results")])
+        self.assertEqual(before["status"], "partial")
+        self.assertEqual([e["event_date"] for e in before["events"]], ["2026-11-01"])
+        self.assertEqual(read_brief(self.path, FRIDAY - timedelta(seconds=1))["status"], "not_run")
+        self.time += timedelta(hours=1)
+        self.calendar.clear()
+        after = self.run_brief()
+        self.assertEqual(after["status"], "ready")
+        self.assertEqual(after["calendar_check"]["window_rows"], 0)
+        self.assertEqual(read_brief(self.path, FRIDAY)["calendar_check"], check)
+
+    def test_unusable_calendar_cannot_turn_into_a_verified_empty_calendar(self):
+        for response in ({"error": "limited"}, [{"symbol": "", "date": "30-Oct-2026"}],
+                         [{"symbol": "TEST", "date": "29-Oct-2026"}]):
+            with self.subTest(response=response):
+                self.calendar = response
+                self.time += timedelta(minutes=1)
+                result = self.run_brief()
+                self.assertEqual(result["status"], "partial")
+                self.assertEqual(result["calendar_check"]["status"], "unavailable")
+                self.assertIsNone(result["calendar_check"]["window_rows"])
+                self.assertEqual([e["event_date"] for e in result["events"]], ["2026-11-01"])
+
+    def test_unspecified_agenda_is_left_for_review(self):
+        self.calendar = [dict(symbol="TEST", date="02-Nov-2026", purpose="Other business matters",
+                              bm_desc="To consider other business matters")]
+        result = self.run_brief()
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["calendar_check"]["unresolved"], [
+            dict(symbol="TEST", event_date="2026-11-02", purpose="Other business matters")])
 
     def test_cold_start_recovers_prior_notice_and_retains_it_without_backdating(self):
         original = self.run_brief()
@@ -124,7 +175,7 @@ class ExchangeBriefTests(unittest.TestCase):
         self.assertEqual(self.run_brief()["status"], "partial")
 
     def test_inline_xbrl_meeting_and_structured_integrated_result(self):
-        link = nse.ARCHIVE + "/corporate/ixbrl/notice.html"
+        link = "https://nsearchives.nseindia.in/corporate/ixbrl/notice.html"
         data = b"""<html xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
           <ix:nonNumeric name="x:NSESymbol">TEST</ix:nonNumeric>
           <ix:nonNumeric name="x:Agenda1">Financial results</ix:nonNumeric>

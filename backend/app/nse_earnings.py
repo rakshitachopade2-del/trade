@@ -4,6 +4,7 @@ import csv
 import gzip
 import html
 import io
+import json
 import re
 from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
@@ -18,6 +19,7 @@ ARCHIVE = "https://nsearchives.nseindia.com"
 EQUITIES = ARCHIVE + "/content/equities/EQUITY_L.csv"
 CONTRACT = ARCHIVE + "/content/fo/NSE_FO_contract_{:%d%m%Y}.csv.gz"
 CALENDAR = "https://www.nseindia.com/companies-listing/corporate-filings-event-calendar"
+CALENDAR_API = "https://www.nseindia.in/api/event-calendar"
 FEEDS = {
     "NSE board meetings": ("Board_Meetings", "NSE News - Board Meetings"),
     "NSE announcements": ("Online_announcements", "NSE News - Latest Announcements"),
@@ -31,7 +33,8 @@ FINANCIAL = re.compile(r"\bfinancial results?\b|\bquarterly results?\b", re.I)
 CANCEL = re.compile(r"\b(?:cancel(?:l?ed|lation)?|withdrawn|called off|postponed indefinitely)\b", re.I)
 REVISED = re.compile(r"\b(?:reschedul\w*|postpon\w*|prepon\w*|revision|revised)\b", re.I)
 MINUTES = re.compile(r"investor (?:meet|presentation)|conference call|earnings call|newspaper|transcript|trading window", re.I)
-HOSTS = {"www.nseindia.com", "www.nseindia.in", "nsearchives.nseindia.com", "archives.nseindia.com"}
+HOSTS = {"www.nseindia.com", "www.nseindia.in", "nsearchives.nseindia.com",
+         "nsearchives.nseindia.in", "archives.nseindia.com"}
 CAP = 16 * 1024 * 1024
 
 
@@ -148,6 +151,43 @@ def latest_contracts(today, fetch):
             if error.code != 404:
                 raise
     raise ValueError("No dated NSE contract file available within the past week")
+
+
+def calendar_url(start, end):
+    return f"{CALENDAR_API}?from_date={start:%d-%m-%Y}&to_date={end:%d-%m-%Y}"
+
+
+def calendar_meetings(raw, eligible, start, end):
+    """Cross-check meeting dates. Calendar summaries supply no publication clock."""
+    rows = json.loads(raw)
+    if not isinstance(rows, list):
+        raise ValueError("Unexpected NSE event calendar format")
+    matched = 0
+    candidates = []
+    for row in rows:
+        if not isinstance(row, dict) or not all(isinstance(row.get(k), str) and row[k].strip()
+                                                for k in ("symbol", "date")):
+            raise ValueError("Missing NSE event calendar symbol or date")
+        day = parsed_date(row["date"])
+        if not start <= day <= end:
+            raise ValueError("NSE returned a meeting outside the requested date window")
+        symbol = row["symbol"].strip().upper()
+        if symbol not in eligible:
+            continue
+        matched += 1
+        if any(row.get(key) is not None and not isinstance(row[key], str) for key in ("purpose", "bm_desc")):
+            raise ValueError("Unexpected NSE meeting purpose")
+        purpose, detail = (row.get(key) or "" for key in ("purpose", "bm_desc"))
+        text = f"{purpose} {detail}".strip()
+        results = re.search(r"\b(?:results?|financial statements?|financials)\b", text, re.I)
+        annual_only = re.search(r"\b(?:annual|year ended|half[ -]year(?:ly)?)\b", text, re.I)
+        unspecified = all(not field.strip() or re.fullmatch(
+            r"(?:to consider )?(?:other business matters|board meeting(?: intimation)?)\.?", field.strip(), re.I
+        ) for field in (purpose, detail))
+        if unspecified or (results and (QUARTER.search(text) or not annual_only)):
+            candidates.append(dict(symbol=symbol, event_date=day.isoformat(),
+                                   purpose=purpose.strip() or detail.strip() or "Purpose unavailable"))
+    return len(rows), matched, candidates
 
 
 def xml(raw):

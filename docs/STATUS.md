@@ -2,6 +2,13 @@
 
 Updated: 30 November 2026 (IST).
 
+## Quarterly-results coverage on 30 November
+
+The 14:58 IST brief found zero confirmed quarterly meetings or releases for 30 November through 1 December among 218 listed-options stocks. The date-filtered NSE equity calendar returned ten meeting entries. One matched the roster. POWERGRID's meeting intimation lists fundraising as its agenda. The brief also read 23 dated reports. Two of the four rolling feeds passed every check, and the dated roster came from 27 November. The status remains partial. [NSE calendar for the dates](https://www.nseindia.in/api/event-calendar?from_date=30-11-2026&to_date=01-12-2026) · [POWERGRID filing](https://nsearchives.nseindia.in/corporate/ixbrl/PRIOR_INTIMATION_2660_20261126_192925557_WEB.html)
+
+- Ran the public-source collector via `backend.app.exchange_brief.collect()` and verified the saved `nse-quarterly-brief-v2` response at `GET /api/workspace/earnings`. The dashboard distinguishes an empty search from a partial, unavailable, stale or uncollected brief. It displays the calendar check and flags eligible meetings with an unclear results purpose for filing review.
+- `.venv/bin/python -m unittest discover -s backend/tests -q` passed 230 tests. The synthetic fixture validator and `.venv/bin/python -m pip check` passed. `npm --prefix frontend test` passed 46 tests. `npm --prefix frontend run build` passed TypeScript checks and the production build. Chrome displayed the actual calendar counts and the source link at 1280, 390 and 320 pixels. No horizontal overflow or JavaScript errors were observed in these checks.
+
 ## GitHub release verification on 30 November
 
 - `.venv/bin/python -m unittest discover -s backend/tests -q` passed all 227 tests in the workspace and again in a temporary checkout containing only files staged for Git. `.venv/bin/python -m backend.app.validate` verified 6 synthetic instruments, 27 bars, 5 eligibility records and 2 evidence records in both environments. The backend test run emitted the existing Starlette deprecation warning.

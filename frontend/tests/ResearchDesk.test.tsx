@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearchDesk from '../src/components/ResearchDesk';
@@ -77,13 +77,18 @@ const brief = {
   ],
 };
 const alerts = { rule_version: 'test', events: [], levels: [] };
+const calendar = {
+  status: 'checked', source_url: 'https://example.test/calendar', observed_at: asOf,
+  window_rows: 12, eligible_rows: 1,
+  unresolved: [{ symbol: 'TESTCO', event_date: '2026-12-01', purpose: 'Financial results' }],
+};
 beforeEach(() => window.history.replaceState({}, '', '/desk'));
-function mockRoutes(chartPayload: unknown = waiting) {
+function mockRoutes(chartPayload: unknown = waiting, earningsPayload: unknown = brief) {
   const levels: { id: number; symbol: string; price: number; direction: string; created_at: string }[] = [];
   const mock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.endsWith('/charts')) return jsonResponse(chartPayload);
-    if (url.endsWith('/earnings')) return jsonResponse(brief);
+    if (url.endsWith('/earnings')) return jsonResponse(earningsPayload);
     if (url.endsWith('/alerts')) return jsonResponse({ ...alerts, levels });
     if (url.endsWith('/start-scanner') && init?.method === 'POST')
       return jsonResponse({ message: 'Terminal opened.' });
@@ -159,7 +164,66 @@ describe('daily desk', () => {
     expect(screen.getByRole('main')).toHaveFocus();
     expect(window.location.hash).toBe('#earnings');
     expect(screen.getByText('Coverage unknown.')).toBeVisible();
-    expect(screen.queryByText('No matching results notices')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No confirmed quarterly notices in the sources checked' })).toBeVisible();
+    expect(screen.getByText(/an eligible company could still have results scheduled/i)).toBeVisible();
+    expect(screen.getByText('Mock source', { exact: false }).closest('details')).toHaveAttribute('open');
+  });
+  it.each([
+    ['ready', 'No quarterly notices found for this window'],
+    ['unavailable', 'Quarterly results could not be verified'],
+    ['not_run', 'The quarterly results check has yet to run'],
+    ['stale', 'Today’s quarterly results are still unknown'],
+  ])('explains the empty quarterly calendar when the saved brief is %s', async (status, heading) => {
+    const collected = status === 'ready' || status === 'stale';
+    mockRoutes(waiting, {
+      ...brief, status, as_of: collected ? asOf : null, universe_count: collected ? 2 : null,
+      universe_as_of: collected ? '2026-11-27' : null, last_success_at: collected ? asOf : null,
+      sources: [], message: 'Synthetic calendar check.',
+    });
+    window.location.hash = '#earnings';
+    render(<ResearchDesk />);
+    expect(await screen.findByRole('heading', { name: heading })).toBeVisible();
+    expect(screen.getByText(/Window 30 Nov 2026 – 1 Dec 2026/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Reload saved brief' })).toBeVisible();
+    const metric = (name: string) => screen.getByText(name).nextElementSibling;
+    expect(metric('Latest saved check')).toHaveTextContent(collected ? /11:01 IST/ : 'Unknown');
+    expect(metric('Options-listed stocks')).toHaveTextContent(collected ? '2' : 'Unknown');
+    expect(metric('Stock list dated')).toHaveTextContent(collected ? '27 Nov 2026' : 'Unknown');
+  });
+  it('shows eligible calendar entries with an unknown period separately from confirmed results', async () => {
+    mockRoutes(waiting, { ...brief, calendar_check: calendar });
+    window.location.hash = '#earnings';
+    render(<ResearchDesk />);
+    const section = within(await screen.findByRole('region', { name: 'NSE equity event calendar' }));
+    expect(section.getByText('All equity entries in this window').nextElementSibling).toHaveTextContent('12');
+    expect(section.getByText('Entries for options-listed stocks').nextElementSibling).toHaveTextContent('1');
+    expect(section.getByRole('heading', { name: /awaiting quarterly confirmation/ })).toBeVisible();
+    expect(section.getByRole('listitem')).toHaveTextContent('TESTCO · 1 Dec 2026 · Financial results');
+    expect(section.getByRole('link', { name: /Exchange calendar source/ })).toHaveAttribute('href', calendar.source_url);
+    expect(screen.getByRole('heading', { name: /No confirmed quarterly notices/ })).toBeVisible();
+    expect(section.queryByText(/listed meeting purposes/)).toBeNull();
+  });
+  it('explains an eligible calendar meeting with no quarterly purpose', async () => {
+    mockRoutes(waiting, { ...brief, calendar_check: { ...calendar, unresolved: [] } });
+    window.location.hash = '#earnings';
+    render(<ResearchDesk />);
+    expect(await screen.findByText('The listed meeting purposes did not identify quarterly results.')).toBeVisible();
+    expect(screen.queryByRole('heading', { name: /awaiting quarterly confirmation/ })).toBeNull();
+  });
+  it('keeps an unavailable exchange calendar count unknown', async () => {
+    mockRoutes(waiting, { ...brief, calendar_check: { ...calendar, status: 'unavailable',
+      window_rows: null, eligible_rows: null, unresolved: [] } });
+    window.location.hash = '#earnings';
+    render(<ResearchDesk />);
+    expect(await screen.findByText('The exchange calendar could not be checked for this window.')).toBeVisible();
+    expect(screen.queryByText('Entries for options-listed stocks')).toBeNull();
+  });
+  it('rejects a calendar observation that arrived after the saved brief', async () => {
+    mockRoutes(waiting, { ...brief, calendar_check: { ...calendar, observed_at: '2026-11-30T12:00:00+05:30' } });
+    window.location.hash = '#earnings';
+    render(<ResearchDesk />);
+    expect(await screen.findByText(/The local server returned an incomplete research record/)).toBeVisible();
+    expect(screen.queryByText('TESTCO')).toBeNull();
   });
   it('saves a chart-derived level only after the explicit save, then removes it', async () => {
     const user = userEvent.setup();

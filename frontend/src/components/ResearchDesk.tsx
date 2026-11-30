@@ -4,7 +4,7 @@ import { captureLink, pinnedCapture, pinnedReview } from '../captureLink';
 import { number, safeSourceUrl, time } from '../format';
 import { changeLevel, getAlerts, getCharts, getEarnings, useDeskFeed } from '../workspaceData';
 import { CatalystReview } from './CatalystReview';
-import type { Charts, Draft, LiveCandidate } from '../workspaceData';
+import type { Charts, Draft, Earnings, LiveCandidate } from '../workspaceData';
 import ArchiveChart from './ArchiveChart';
 import EarningsHistory from './EarningsHistory';
 import PlanExplanation from './PlanExplanation';
@@ -49,12 +49,14 @@ function SourceLink({ url, children }: { url: string; children: ReactNode }) {
     <span>{children}</span>
   );
 }
-function SectionTitle({ title, busy, refresh }: { title: string; busy: boolean; refresh: () => void }) {
+function SectionTitle({ title, busy, refresh, refreshLabel = 'Refresh' }: {
+  title: string; busy: boolean; refresh: () => void; refreshLabel?: string;
+}) {
   return (
     <div className={styles.sectionTitle}>
       <h2>{title}</h2>
       <button className={styles.refresh} onClick={refresh} disabled={busy}>
-        {busy ? 'Updating…' : 'Refresh'}
+        {busy ? 'Updating…' : refreshLabel}
       </button>
     </div>
   );
@@ -358,12 +360,70 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
   );
 }
 const briefState = {
-  ready: 'Brief ready',
-  partial: 'Partial coverage',
-  unavailable: 'Sources unavailable',
-  not_run: 'Awaiting first brief',
-  stale: 'Previous brief',
+  ready: {
+    label: 'Brief ready',
+    empty: 'No quarterly notices found for this window',
+    detail: 'All configured checks completed. They found no confirmed quarterly meeting or results release for the eligible stocks in this window. Companies may still file later.',
+  },
+  partial: {
+    label: 'Partial coverage',
+    empty: 'No confirmed quarterly notices in the sources checked',
+    detail: 'Gaps in coverage mean an eligible company could still have results scheduled for this window. See the exchange source checks below.',
+  },
+  unavailable: {
+    label: 'Sources unavailable',
+    empty: 'Quarterly results could not be verified',
+    detail: 'The desk lacks the source data needed to determine which eligible companies have results in this window.',
+  },
+  not_run: {
+    label: 'Awaiting first brief',
+    empty: 'The quarterly results check has yet to run',
+    detail: 'Collect the first brief to see which eligible companies have announced results for this window.',
+  },
+  stale: {
+    label: 'Previous brief',
+    empty: 'Today’s quarterly results are still unknown',
+    detail: 'The saved check covers the earlier window shown above. Collect a new brief for today’s window.',
+  },
 };
+
+function ExchangeCalendarCheck({ check, confirmedCount }: {
+  check: NonNullable<Earnings['calendar_check']>; confirmedCount: number;
+}) {
+  const checked = check.status === 'checked';
+  return (
+    <section className={styles.eventGroup} aria-label="NSE equity event calendar">
+      <h3>NSE equity event calendar</h3>
+      <div className={styles.event}>
+        {checked ? (
+          <dl className={styles.calendarCounts}>
+            <Metric name="All equity entries in this window" value={check.window_rows ?? 'Unknown'} />
+            <Metric name="Entries for options-listed stocks" value={check.eligible_rows ?? 'Unknown'} />
+          </dl>
+        ) : (
+          <p>The exchange calendar could not be checked for this window.</p>
+        )}
+        {checked && (check.eligible_rows ?? 0) > 0 && !check.unresolved.length && !confirmedCount && (
+          <p>The listed meeting purposes did not identify quarterly results.</p>
+        )}
+        {check.unresolved.length > 0 && (
+          <>
+            <h4>Meetings awaiting quarterly confirmation</h4>
+            <ul className={styles.reasons}>
+              {check.unresolved.map((row, i) => (
+                <li key={i}><strong>{row.symbol}</strong> · {date(row.event_date)} · {row.purpose}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        <div className={styles.eventFoot}>
+          <SourceLink url={check.source_url}>Exchange calendar source</SourceLink>
+          {check.observed_at && <span>{checked ? 'Checked' : 'Attempted'} {stamp(check.observed_at)}</span>}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function EarningsPanel() {
   const feed = useDeskFeed(getEarnings);
@@ -371,14 +431,14 @@ function EarningsPanel() {
   const dates = [...new Set(d?.events.map((e) => e.event_date))].sort();
   return (
     <section aria-label="Quarterly results">
-      <SectionTitle title="Quarterly results brief" {...feed} />
+      <SectionTitle title="Quarterly results brief" refreshLabel="Reload saved brief" {...feed} />
       {!d ? (
         <LoadState error={feed.error} />
       ) : (
         <>
           <div className={styles.strip}>
             <div>
-              <Status text={briefState[d.status]} good={d.status === 'ready'} />
+              <Status text={briefState[d.status].label} good={d.status === 'ready'} />
               <span className={styles.meta}>
                 Window {date(d.window_start)} – {date(d.window_end)}
               </span>
@@ -386,12 +446,9 @@ function EarningsPanel() {
             <p>{d.message}</p>
           </div>
           <dl className={styles.totals}>
-            <Metric name="Morning check time" value="06:00 IST" />
-            <Metric name="Eligible stocks" value={d.universe_count ?? 'Unknown'} />
-            <Metric
-              name="Last full check"
-              value={d.last_success_at ? stamp(d.last_success_at) : 'No complete check'}
-            />
+            <Metric name="Latest saved check" value={d.as_of ? stamp(d.as_of) : 'Unknown'} />
+            <Metric name="Options-listed stocks" value={d.universe_count ?? 'Unknown'} />
+            <Metric name="Stock list dated" value={d.universe_as_of ? date(d.universe_as_of) : 'Unknown'} />
           </dl>
           {dates.length ? (
             dates.map((day) => (
@@ -431,17 +488,12 @@ function EarningsPanel() {
           ) : (
             <div className={styles.empty}>
               <div>
-                <h3>
-                  {d.status === 'ready' ? 'No matching results notices' : 'No verified notices to display'}
-                </h3>
-                <p>
-                  {d.status === 'ready'
-                    ? 'The checked feeds returned no qualifying quarterly notices for this date window.'
-                    : 'Review the source checks below for coverage and the last successful update.'}
-                </p>
+                <h3>{briefState[d.status].empty}</h3>
+                <p>{briefState[d.status].detail}</p>
               </div>
             </div>
           )}
+          {d.calendar_check && <ExchangeCalendarCheck check={d.calendar_check} confirmedCount={d.events.length} />}
           <details className={styles.details} open={d.status === 'partial' || d.status === 'unavailable'}>
             <summary>Exchange source checks</summary>
             <div className={styles.sources}>
@@ -457,15 +509,15 @@ function EarningsPanel() {
               ))}
             </div>
             <p className={styles.meta}>
-              Snapshot {stamp(d.as_of)} · Eligibility {d.universe_as_of ? date(d.universe_as_of) : 'unknown'}{' '}
-              · {d.rule_version}
+              {d.last_success_at ? 'Last complete check ' + stamp(d.last_success_at) : 'No complete check on record'} · {d.rule_version}
             </p>
           </details>
           <details className={styles.details}>
             <summary>How the morning brief works</summary>
             <p>
-              Each brief covers the day through the next weekday, including Saturday and Sunday before Monday.
-              Scheduled meetings and published results are labelled separately.
+              The morning job is scheduled for 06:00 IST when enabled. Each brief covers the day through
+              the next weekday. Friday’s brief includes Saturday, Sunday and Monday. Scheduled meetings
+              and published results are labelled separately.
             </p>
             <p>To capture a fresh brief immediately, run this from the project folder.</p>
             <code>.venv/bin/python -m backend.app.exchange_brief</code>

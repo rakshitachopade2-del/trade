@@ -336,6 +336,7 @@
   margin-bottom: 13px;
 }
 .totals,
+.calendarCounts,
 .metrics {
   margin: 0;
   display: grid;
@@ -347,12 +348,14 @@
   margin-bottom: 15px;
 }
 .totals dt,
+.calendarCounts dt,
 .metrics dt,
 .quote span {
   color: #a8bac7;
   font-size: 11px;
 }
 .totals dd,
+.calendarCounts dd,
 .metrics dd {
   color: #eaf2f6;
   margin: 5px 0 0;
@@ -361,6 +364,9 @@
 }
 .totals dd {
   font-size: 14px;
+}
+.calendarCounts {
+  margin-bottom: 12px;
 }
 .chartGrid,
 .alertGrid {

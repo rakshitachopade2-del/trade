@@ -7,7 +7,7 @@ import json
 import os
 import sqlite3
 from contextlib import closing
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError
@@ -21,7 +21,7 @@ from .earnings_calendar import brief_window
 from .loader import IST
 
 BRIEF_DB = Path(__file__).resolve().parents[2] / "private-data" / "earnings" / "brief.sqlite3"
-RULE_VERSION = "nse-quarterly-brief-v1"
+RULE_VERSION = "nse-quarterly-brief-v2"
 BACKFILL_DAYS = 35
 REPORT_FORMAT = 2
 READ_ERRORS = (OSError, ValueError, TypeError, KeyError, ParseError, BadZipFile, OverflowError, EOFError, csv.Error, HTTPException)
@@ -201,6 +201,20 @@ def collect(path=None, clock=now_ist, fetch=nse.read_url):
         if absent:
             faults.append("one or more weekday report files absent")
 
+        start, end = (date.fromisoformat(snapshot[key]) for key in ("window_start", "window_end"))
+        url = nse.calendar_url(start, end)
+        calendar = dict(status="unavailable", source_url=url, window_rows=None, eligible_rows=None, unresolved=[])
+        try:
+            if not eligible:
+                raise ValueError("No dated stock-option roster available for comparison")
+            total, matched, candidates = nse.calendar_meetings(get(url), eligible, start, end)
+            calendar.update(status="checked", window_rows=total, eligible_rows=matched, unresolved=candidates)
+            source("NSE equity event calendar", url, f"{total} meetings in the date window. {matched} matched the options roster.")
+        except READ_ERRORS as exc:
+            source("NSE equity event calendar", url, str(exc), False)
+        calendar["observed_at"] = sources[-1]["observed_at"]
+        snapshot["calendar_check"] = calendar
+
         for name in nse.FEEDS:
             url, skipped = nse.feed_url(name), 0
             try:
@@ -246,15 +260,21 @@ def collect(path=None, clock=now_ist, fetch=nse.read_url):
                                         and (n["published_at"] or "") <= finished.isoformat()), eligible,
                                        snapshot["window_start"], snapshot["window_end"])
             known_pairs = {(n["symbol"], n["event_date"]) for n in events}
+            # The calendar is a current snapshot. Keep unmatched purposes visible for
+            # review without manufacturing an original filing or backdating a notice.
+            calendar["unresolved"] = [row for row in calendar["unresolved"]
+                                      if (row["symbol"], row["event_date"]) not in known_pairs]
+            if calendar["unresolved"]:
+                faults.append("calendar meetings awaiting filing verification")
             remaining = sorted((s, d) for s, d in uncertain - known_pairs
                                if s in eligible and snapshot["window_start"] <= d <= snapshot["window_end"])
             if remaining:
                 faults.append("unconfirmed reporting periods")
             retrieved = sum(s["name"] in nse.FEEDS and s["status"] == "ok" for s in sources)
             prior = latest(db, finished)
-            effective = bool(eligible and (archived or retrieved and names))
+            effective = bool(eligible and (archived or retrieved and names or calendar["status"] == "checked"))
             status = "unavailable" if not effective else "partial" if faults else "ready"
-            message = f"Checked {len(archived)} dated NSE reports and {retrieved} of {len(nse.FEEDS)} rolling feeds. "
+            message = f"Checked {len(archived)} dated NSE reports. {retrieved} of {len(nse.FEEDS)} rolling feeds passed all checks. "
             if eligible:
                 message += f"Found {len(events)} confirmed quarterly events among {len(eligible)} eligible stocks in this window."
             else:
@@ -263,8 +283,9 @@ def collect(path=None, clock=now_ist, fetch=nse.read_url):
                 message += f" Quarterly period unconfirmed for {', '.join(s for s, _ in remaining)}."
             if faults:
                 message += " Coverage incomplete: " + ", ".join(dict.fromkeys(faults)) + "."
+            last_complete = prior["last_success_at"] if prior["rule_version"] == RULE_VERSION else None
             snapshot.update(as_of=finished.isoformat(), events=events, status=status, message=message,
-                            last_success_at=finished.isoformat() if status == "ready" else prior["last_success_at"])
+                            last_success_at=finished.isoformat() if status == "ready" else last_complete)
             db.execute("INSERT INTO runs VALUES (?, ?)", (finished.isoformat(), json.dumps(snapshot)))
     return snapshot
 

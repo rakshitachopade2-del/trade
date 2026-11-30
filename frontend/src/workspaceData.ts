@@ -50,6 +50,14 @@ export interface Earnings {
   universe_count: number | null;
   universe_as_of: string | null;
   message: string;
+  calendar_check?: {
+    status: 'checked' | 'unavailable';
+    source_url: string;
+    observed_at: string | null;
+    window_rows: number | null;
+    eligible_rows: number | null;
+    unresolved: { symbol: string; event_date: string; purpose: string }[];
+  } | null;
   sources: {
     name: string;
     url: string;
@@ -211,6 +219,26 @@ export async function getEarnings(signal: AbortSignal): Promise<Earnings> {
   )
     throw invalid();
   const asOf = str(v.as_of) ? Date.parse(v.as_of) : NaN;
+  const calendar = v.calendar_check;
+  if (calendar != null) {
+    const { window_start, window_end } = v;
+    const count = (n: unknown) => n === null || (num(n) && Number.isInteger(n) && n >= 0);
+    if (
+      !obj(calendar) ||
+      !['checked', 'unavailable'].includes(String(calendar.status)) ||
+      !str(calendar.source_url) ||
+      !nullableStamp(calendar.observed_at) ||
+      (str(calendar.observed_at) && !(Date.parse(calendar.observed_at) <= asOf)) ||
+      (calendar.status === 'checked' && !stamp(calendar.observed_at)) ||
+      !count(calendar.window_rows) ||
+      !count(calendar.eligible_rows) ||
+      (num(calendar.eligible_rows) && num(calendar.window_rows) && calendar.eligible_rows > calendar.window_rows) ||
+      !Array.isArray(calendar.unresolved) ||
+      !calendar.unresolved.every(row => obj(row) && str(row.symbol) && str(row.purpose) &&
+        day(row.event_date) && row.event_date >= window_start && row.event_date <= window_end)
+    )
+      throw invalid();
+  }
   for (const event of v.events) {
     if (
       !(Date.parse(event.available_at) <= asOf) ||
