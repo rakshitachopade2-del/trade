@@ -1,5 +1,20 @@
 # Dataset contract
 
+## Private local storage
+
+The research desk uses SQLite files under the repository's Git-ignored `private-data/` directory on the Mac. Data survives server restarts and changes of chat. Each database has a distinct job.
+
+| Default location relative to the repository | Records |
+| --- | --- |
+| `private-data/earnings/brief.sqlite3` | Morning exchange reports, notices, brief runs and versioned historical earnings studies. Historical filings and financial facts are indexed by company and fiscal quarter. Daily underlying and Nifty OHLC rows are indexed by instrument and session. Tables also retain the trading calendar, corporate actions, dated options eligibility, source identities, study summaries and per-quarter outcomes. |
+| `private-data/earnings-reaction/` | Original NSE announcement indexes and result PDFs, historical price, calendar, eligibility and corporate-action source files, their receipt timestamps and hashes, and normalized study inputs. This is the evidence cache backing the earnings database. |
+| `private-data/kite/cash-candles.sqlite` | Live scanner storage for Kite cash candles, scans, watch levels and alerts as those observations arrive. |
+| `private-data/strategies/experiments.sqlite3` | Versioned chart-strategy experiments and scan comparisons. Other archived chart trials keep their inputs and ledgers under the corresponding `private-data/chart-*` or `private-data/shortlist-*` folders. |
+
+`TRADE_EARNINGS_DB` overrides the earnings database path for both the morning brief and the historical study. A normal study read uses saved SQLite results. An offline rebuild uses the cached source files. The study ID includes the two input fingerprints, cutoff, study definition and calculation version. An identical import returns the saved ID without calculating again. A changed input or rule creates a separate version and retains the previous result. Keep the database and raw evidence cache together when moving or backing up the desk.
+
+## Engineering fixtures
+
 `synthetic/` contains invented values for five fictional stock underlyings and
 one fictional benchmark. These are engineering fixtures, not historical NSE data,
 investment evidence, current options eligibility or demonstrated trading results.
@@ -72,3 +87,19 @@ eventually stale data. All remain visible with exclusion reasons.
 This schema lacks source revisions, exchange calendars, production quote quality,
 instrument corporate-action handling, options chains and bid/ask fills. It is an
 engineering starting point, not sufficient for real-market backtest conclusions.
+
+## Quarterly results calendar
+
+Run a fictional Friday morning brief from the repository root with Python 3.11+:
+
+```sh
+python3 -m backend.app.earnings_calendar --directory data/synthetic --as-of '2026-10-30T06:00:00+05:30'
+```
+
+The window includes Friday 30 October through Monday 2 November. At 06:00 the fictional EPSILON meeting is scheduled for Saturday. Repeat with `06:10:00` on the same date to see it move to Monday when the revised notice becomes available. A `published` entry means the result filing itself was available by the selected time.
+
+For a private sample, point `--directory` at a folder under `private-data/` containing `instruments.csv`, `eligibility.csv` and `earnings_notices.csv`. Use the instrument and eligibility columns above. The calendar needs only the securities under study. External reports carry the mode `unverified_import`.
+
+The notices header is `notice_id,event_id,symbol,period,status,event_date,published_at,available_at,source,source_url`. Curate notices that explicitly cover a quarterly period, including combined quarter/year filings. Use the same `event_id` for a company's meeting and its revisions and a new `notice_id` for each distinct filing. Use a calendar date (`YYYY-MM-DD`) for `event_date`, and offset-aware timestamps for exchange publication and the time the collector first had usable evidence. Keep a source identifier and a link where available. An archive discovered today cannot establish a historical first-seen time.
+
+Status can be `scheduled`, `rescheduled`, `cancelled` or `published`. The latest known notice determines where the event belongs. A cancellation removes it from the list. An empty list means no matches in the supplied records. This offline command does not fetch filings or run on a schedule.

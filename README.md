@@ -2,7 +2,42 @@
 
 A local research foundation for an Indian stock-options decision-support app. Built with React, TypeScript, CSS modules and Python/FastAPI.
 
-**Current milestone: synthetic replay only.** All instruments, prices, eligibility records and quarterly evidence in the bundled demo are fictional. There is no Zerodha connection, live feed, AI inference, options P&L, order execution or demonstrated trading edge.
+For a shareable explanation of the app, its current strategies and what the tests found, start with the [research desk overview](strategies/README.md) and [strategy status](strategies/STRATEGY_STATUS.md).
+
+## Open the private research desk
+
+On this Mac, double-click [Open Research Desk.command](Open%20Research%20Desk.command). It opens the dashboard at `http://127.0.0.1:8000/desk`. Keep the server's Terminal open while using the dashboard. After editing the frontend, run `npm --prefix frontend run build` to update this version. Use Vite below for development.
+
+- **Live moves & news** shows the latest price-ranked movers and the news found for each. Look for rising stocks with no matching news in the checked sources, or open a company filing to judge a possible explanation. [Open Live moves & news on this Mac](http://127.0.0.1:8000/desk#moves)
+- **Chart shortlist** shows up to five options-listed NSE stock underlyings approaching the previous regular session's high or low. Open the scanner login once each trading weekday, complete Kite sign-in on the Mac and leave its Terminal running. The scanner collects completed five-minute candles, records actual receipt times and shows per-stock coverage. It can rank once twenty session candles are complete, from 10:55 IST. Open a candidate for its chart, reasons, distances and invalidation.
+- **Quarterly results** shows upcoming meetings and published quarterly filings from NSE. At 06:00 IST it covers today through the next weekday, including the entire weekend before Monday. Archive and feed checks, their cutoffs, and any missing coverage are visible in the panel. The morning job works independently of Kite.
+- **Watch levels & alerts** saves your price levels across restarts. It records in-app alerts for fresh closes near manual levels and qualifying scanner zones. Open the desk to see new alerts or read the recent alert history later.
+- **Paper tests** tracks simulated 30-minute stock returns for price and news strategies. Open the separate forward and retrospective samples to check costs, missing observations and outcomes by news coverage. [Open the paper dashboard on this Mac](http://127.0.0.1:8000/desk#strategies/paper)
+- **Strategy research** at `/desk#strategies/overall` compares two methods on the same archived scan times. Open **Support & resistance** for the level approach or **Relative moves** for stocks moving unusually far from their peers. Choose a period, session and cutoff, inspect the reasons and candle history, then reveal the next 30 minutes. The live relative view also shows large differences from Nifty 50 even when the level filter does not qualify them.
+- **Historical replay** at `/history` offers 84 historical scan times across two fixed 2025 cohorts. Select a stock, inspect the chart blind, then reveal the following 30 minutes. These studies use a locally stored minute archive with reconstructed availability. The fixture demo remains at `/`. [Historical chart trial](docs/CHART_TRIAL.md)
+- **Explain the ranking with ChatGPT**, under the chart rules, uses the host's official Codex CLI signed in with ChatGPT. It sends a fixed educational prompt, keeps the answer for the current server process, and declines API-key mode. Ranking, filings, alerts and replay run locally without model calls. [Codex authentication](https://developers.openai.com/codex/auth/)
+
+### Replay and compare strategies locally
+
+**Strategy research → Overall** starts with two shortlist tests on new dates. Switch **Rule under test** to compare the level and peer-relative screens with the other stocks the desk could have shown at the same time. It reports level revisits and the subsequent stock move separately. The test used 33 sessions across December 2025 and February 2026. [Protocol](docs/SHORTLIST_TEST.md) · [Results and reproduction commands](docs/STATUS.md#shortlist-tests-on-new-dates)
+
+Open **Compare January and March methods** in the same tab to inspect the 32-session test of the level approach, proximity-matched controls, one-hour confirmation and opening-range continuation. It reports directional outcomes, average signed stock moves, assumed round-trip costs and same-time comparisons. [January/March results and data requirements](strategies/HISTORICAL_METHODS.md)
+
+From the project folder run `.venv/bin/python -m backend.app.strategy_store` to build the historical comparison in `private-data/strategies/experiments.sqlite3`. The inputs are the two local private 2025 chart archives. Repeating the command reuses matching versions. The SQLite file preserves observations across days and keeps rule versions, data fingerprints, actual build times and outcome records. The existing live scanner database continues to capture new market observations. Browsing and rebuilding the archive use zero broker or model requests.
+
+The relative-move trial compares a stock’s 30-minute return with an equal-weight average of at least three other eligible, price-checked shares in the same historical cohort. The independent outlier list uses a fixed one-percentage-point absolute gap. The scored setup additionally requires an approach to yesterday’s high from inside the range on relative strength, or to its low on relative weakness. In a live capture the independent outlier list uses the actual Nifty 50, with at most one shared index candle request per round. The scored live screen uses the other eligible stocks in the scan as peers. An observed quarterly filing can be displayed alongside a live outlier. The cause of the move remains unknown.
+
+Selected stock charts show the most recent complete 15-minute, 30-minute, one-hour and four-hour session-aligned candles and the preceding completed calendar week and month. Missing bars, incomplete calendar coverage or a known ex-date within a longer period prevent a multi-session reading. Higher-timeframe readings are descriptive and do not change either ranking. Full historical and sector-index context requires dated source coverage. [Research protocol and observed results](docs/CHART_TRIAL.md#comparing-methods-at-five-minute-intervals)
+
+### Run the morning brief
+
+From the project folder on macOS, run the following once to register the per-user schedule. The additional evening captures preserve notices as the exchange rolls its feeds. Keep the Mac awake, online and logged in for on-time collection. After sleep the actual receipt time governs what the brief can show. macOS uses its local time zone, which the installer checks for India Standard Time.
+
+```sh
+.venv/bin/python scripts/install_morning_brief.py install
+```
+
+Use `status` to inspect registration, `run-now` to trigger the registered job, or `uninstall` to remove it. For a foreground capture run `.venv/bin/python -m backend.app.exchange_brief`. The brief's private snapshots are independent of the chart database. Keep any paid market data and credentials local. [Zerodha setup, cost and limits](docs/ZERODHA_SETUP.md)
 
 ## Run on your computer
 
@@ -24,7 +59,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite (normally http://127.0.0.1:5173). The frontend forwards `/api` requests to port 8000. Keep both processes running. No API keys or AI subscriptions are needed to run this demo. If a port is occupied, stop the old project process or update both server/proxy configuration deliberately.
+Open the local URL printed by Vite (normally http://127.0.0.1:5173). Append `/desk` for daily research or `/history` for historical replay. The frontend forwards `/api` requests to port 8000. Keep both processes running. Historical replay needs the local trial archives described below. The synthetic demo runs from the bundled fixtures.
 
 For the backend's recorded dependency versions, install `backend/requirements.lock` before the editable project:
 
@@ -75,30 +110,32 @@ Priority is a deterministic research ordering, **not a probability of profit**. 
 
 ## Bring data later
 
+The [quarterly-results calendar pilot](data/README.md#quarterly-results-calendar) can already replay scheduled meetings, revisions and published results from local CSVs. It runs independently of the dashboard and uses Python's standard library.
+
 The CLI can validate a directory containing the four CSV files described in [data/README.md](data/README.md):
 
 ```bash
 .venv/bin/python -m backend.app.validate /absolute/path/to/your/csv-directory
 ```
 
-External directories are labelled `unverified_import`. Passing schema checks establishes structural validity only, not factual correctness, licensing, complete coverage or freedom from hindsight. The HTTP demo continues to serve bundled synthetic fixtures. Real-data display and broker adapters are the next milestone.
+External directories are labelled `unverified_import`. Schema checks establish structural validity. The demo serves the bundled synthetic fixtures. Historical replay uses the two fixed local cohorts in `private-data/chart-pilot` and `private-data/chart-november`; its coverage panel shows which stocks passed the historical checks.
 
-Keep credentials, trade exports and proprietary datasets in ignored local storage, not this public code repository. Use a local secret store when authentication is eventually added.
+Keep credentials, trade exports and proprietary datasets in ignored local storage, not this public code repository. Kite credentials are entered in the Terminal on the host and last for the collector process.
 
 ## Project map
 
 - `frontend/`: React dashboard, typed API client and CSS modules.
-- `backend/app/`: CSV validation, pure replay calculations and read-only HTTP API.
+- `backend/app/`: CSV validation, point-in-time chart rules, local collectors, watch levels and HTTP routes.
 - `backend/tests/`: meaningful data and time-boundary regression tests.
 - `data/synthetic/`: explicitly fictional input fixtures.
 - `docs/PROJECT_BRIEF.md`: agreed scope and unresolved product choices.
-- `docs/MILESTONE_1.md`: current behavior and acceptance criteria.
+- `docs/MILESTONE_1.md`: synthetic replay behavior and its acceptance criteria.
 - `docs/API_CONTRACT.md`: shared response contract.
 - `docs/STATUS.md`: verified progress and next work.
 - `docs/LOCAL_CODEX_HANDOFF.md`: instructions for continuing in VS Code.
 
 ## Development and deployment
 
-The repository, not any chat session, holds project state. Read `AGENTS.md` before changes. This prototype is intended for loopback development; authentication, durable storage, exchange calendar support, worker supervision, live feed permissions, backups and deployment hardening are not implemented. Do not expose its development servers publicly.
+The repository holds the research rules, interfaces and test protocols. Read `AGENTS.md` before changes. Run this personal dashboard on loopback. Private SQLite stores and the macOS morning schedule live on the owner's machine. Exchange holidays and special sessions need separate treatment before expanding the schedule.
 
-The next useful experiment is a small real-data coverage trial and sourced quarterly evidence, followed by frozen numerical rules and honest evaluation. A live options strategy needs actual contract identity, executable quotes, costs, human delay and prospective validation; underlying candles alone are insufficient.
+The next empirical step is an authenticated market-hours scan across the full universe to measure coverage, cycle duration and alert frequency. A contract-level return study would also need timestamped executable quotes, costs and a realistic delay for a manual trade.

@@ -44,3 +44,62 @@ API prefix `/api`. Development UI forwards `/api` to `http://127.0.0.1:8000`. No
 Allowed `state`: `qualified`, `watching`, `blocked`. Allowed `eligibility`: `eligible`, `ineligible`, `unknown`. `fundamentals_status`: `available`, `unknown`. API rejects naive/malformed timestamps with HTTP 422. Report invalid local datasets on startup with file/row errors. No HTTP upload route in this milestone. Backend CSV loader can read a custom directory through an explicit CLI validation command; default HTTP server always serves bundled synthetic fixtures to avoid mislabelling imported real data.
 
 The prototype returns screens, not trade instructions. All contract statuses stay `not_evaluated`. No buy/sell buttons, option prices, lot sizes or returns are manufactured.
+
+## Local historical chart replay
+
+The `/history` page uses a separate read-only API. Supported cohorts are `october` and `november`, corresponding to the two private 2025 trial directories. Each response identifies its cohort, rule version, archive revision, price source and timing assumption. These routes read local files and make no calls to Kite.
+
+| Route | Data returned |
+| --- | --- |
+| `GET /api/history/{cohort}` | Evaluation dates, symbols, pre-period price check and selectable scan times |
+| `GET /api/history/{cohort}/scan?as_of=...` | Frozen ranks, levels, indicator values, coverage and current-session candles for the ranked charts. Every returned bar ended by the price cutoff and was available by the scan time. The trial assumes one minute after close for archived bars without receipt times. |
+| `GET /api/history/{cohort}/reveal?as_of=...&symbol=...` | Later candles for a selected ranked stock, the exact scoring window, whether the selected level was revisited, and aggregate results for the period. The first five-minute bar after the price cutoff is set aside for manual review. The following six bars are scored. A missing scoring bar produces an unknown outcome. |
+
+The API returns HTTP 503 if the required private inputs are missing or invalid, 404 for unknown cohorts, scan stops or unranked reveal symbols, and 422 for malformed timestamps. The synthetic demo can run independently when the archive is absent.
+
+## Private daily workspace
+
+| Method and path | Behavior |
+| --- | --- |
+| `GET /api/workspace/charts` | Latest locally observed full scan, reporting session, cutoff, as-of, coverage, corporate-action status, rule version and the first five qualifying equities. An unstarted collector returns a waiting state. |
+| `GET /api/workspace/earnings` | Dated quarterly-results brief, filing window, membership, source status, availability and links. Coverage and stale states remain visible when a source fails. |
+| `GET /api/research/earnings-reactions` | Read the latest saved revision of the fixed quarterly reaction study. Returns `{status, report}`. A fresh installation returns `not_run` and a null report. A ready report includes the cutoff, benchmark, rule and input fingerprints, per-company distributions and all event outcomes with release evidence, verified facts, measurement dates and exclusion reasons. Database read errors yield 503. Loading this route performs zero exchange, broker or model requests. |
+| `GET /api/workspace/alerts` | Saved manual stock levels and the latest 100 scanner/manual alerts, including candle end and observation time. |
+| `POST /api/workspace/levels` | Save a symbol, positive price and `support` or `resistance` direction. An identical level is idempotent. |
+| `DELETE /api/workspace/levels/{id}` | Remove a manual watch. Previously observed alerts remain in the research history. |
+| `POST /api/workspace/start-scanner` | Open a fixed collector script in Terminal on the host Mac. The browser never receives broker credentials. |
+| `POST /api/workspace/explain-rule` | Request a generic educational explanation using the host's ChatGPT-authenticated Codex CLI. The request takes no prompt or stock data. A successful result is cached for this server process. |
+
+Mutating routes check the local host and browser origin. The dashboard polls local read endpoints every 30 seconds. Times carry UTC offsets. The live scanner persists full scan inputs and reasons before presenting its shortlist. Market data, credentials and local SQLite files are excluded from version control.
+
+For the 30 November live session, `cash-level-review-live-v2` validates Friday's stock-specific continuous close using the exchange cash master. A saved scan reassessed from original candles includes `replay_origin` with the original rule and observation time and the dated master source, digest and receipt. Its own `as_of` is the actual reassessment time. A scan can have a complete observed universe and zero evaluated rankings during indicator warm-up. During the initial closing-auction regime the level-screen closing cutoff is 15:15 IST on a regular trading day for the derivative-stock universe.
+
+## Versioned strategy comparisons
+
+| Local read route | Response |
+| --- | --- |
+| `GET /api/strategies` | Saved cohorts, revisions, rule and input fingerprints, scan times and blind candidate/outlier navigation. |
+| `GET /api/strategies/{cohort}/scan?as_of=…` | Levels, peer-relative candidates, coverage and the separate raw outliers recorded at this stop. Selected candidates carry charts, timeframes, return decomposition and source metadata. |
+| `GET /api/strategies/{cohort}/outlier-chart?as_of=…&symbol=…` | Completed same-session candles and timeframe detail for a recorded outlier from the matching local archive. |
+| `GET /api/strategies/{cohort}/reveal?as_of=…` | Top picks for both methods and the delayed 30-minute underlying outcomes. Missing or late measurements stay unknown. |
+| `GET /api/strategies/{cohort}/summary` | Per-method counts and means plus a comparison restricted to scan times when both methods had a pick. |
+| `GET /api/research/shortlist-tests` | Stored December and February holdout aggregates, roster and exclusions, rules, archive source and blind-ledger hash. Returns `studies` and `missing_periods`. A missing local report is explicit, an unreadable or mismatched one yields 503, and this route does no scoring or external requests. The Overall view reads it independently of the older exploratory period selector. |
+| `GET /api/research/methods-tests` | Saved January and March study summaries for the existing level screen, matched controls, hourly confirmation and opening-range continuation. Returns `studies` and `missing_periods`. Each study includes rule and archive identification, coverage, method outcomes and paired comparisons. The Overall panel loads summaries when opened. Scan-by-scan forward prices stay in private ledgers. Missing periods are explicit and an invalid report identity returns 503. |
+| `GET /api/workspace/relative-moves` | Latest saved peer-relative live shortlist, independent large moves versus Nifty 50, benchmark status, timestamps and rule version. |
+
+Cohort summary, scan and reveal endpoints accept an optional `run_id` fingerprint. Inspecting a raw outlier chart requires that fingerprint and verifies the original archive contents against it. The UI pins the fingerprint on follow-up reads. The ordinary blind scan response excludes later price outcomes. Navigating directly to signals is an event-selected view of a historical ledger. The local CLI builds the ledger explicitly and retains earlier protocol versions across restarts.
+
+
+## Point-in-time catalyst evidence
+
+`GET /api/workspace/charts` and `GET /api/workspace/relative-moves` accept optional offset-aware `as_of`, selecting the most recent available scan at that instant. For a later news check on the same candles, supply `review_at` or `later_review=true`. Defaults are the current time on a live request and the pinned cutoff on a historical request. Future or reversed timestamps return 422. Each displayed price row includes a `catalyst` object when an observation is available. The HTTP reads use local SQLite.
+
+The assessment includes `move_start`, `move_end`, original price `observed_at`, `rule_version`, Nifty-relative `excess_pp` (nullable), `threshold_pp`, `status`, `reason`, `review_flag`, `coverage_status`, per-source `coverage` and `evidence`. The optional `later_review` includes its own cutoff, source checks, decision and newly available evidence. An explicit source time and a local first-seen time accompany every dated item. The original cutoff on a reconstructed scan is the raw price receipt. Later reviews consider publications through at most 24 hours after the move, and the decision excludes items published at or after the final close. Corrections use the item version known at the requested review.
+
+Statuses are `specific_event`, `general_only`, `no_match`, `insufficient_coverage` and `uncertain`. Review flags are `large_move_general_only`, `large_move_partial_general` or null. The partial flag identifies a large move with routine context inside the available coverage. A stock or Nifty series with missing or late bars leaves magnitude unknown. The strategy handoff records the full rule and a real pinned example. [Strategy status](../strategies/STRATEGY_STATUS.md)
+
+Each new catalyst response includes a nullable `stock_return_pct` for the underlying stock over the move window. The original assessment and each available later review carry their own `news_context` with a kind, label, qualitative impact, explanation and optional source item. The later summary uses the complete item versions visible by its cutoff, including corrections. A search with no timely match is distinct from an unavailable check. News annotations leave price-based eligibility, order and row counts intact. The live desk exposes these rows at `/desk#moves`.
+
+## Local paper tests
+
+`GET /api/research/paper-tests` reads the local paper ledger. The response includes `protocol_version`, `started_at`, evaluation `as_of` and separate `prospective` and `retrospective` cohorts. Each cohort reports observation dates, session count, original signal count and scored, pending, missing or ineligible counts. Method and original-news breakdowns include matured opportunities, active paper positions, gross-positive and cost-positive counts, and mean gross, 5 bp and 10 bp net returns in percent. Flat opportunities incur zero cost. An empty cohort returns zero counts and null means. Missing trial storage returns an empty report, and unreadable storage returns 503. [Protocol and source definitions](../strategies/PAPER_TESTS.md)

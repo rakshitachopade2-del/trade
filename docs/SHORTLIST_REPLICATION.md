@@ -1,0 +1,3 @@
+# Shortlist evaluation replication
+
+On 30 November 2026, before the December blind ledger or any December scores were opened, a second calendar window was selected to check replication. Use 9–27 February 2026 with Friday 6 February as the price check and prior session. Apply the same twelve-name roster, point-in-time input checks, nine review cutoffs, timing, outcomes, controls, weighting, comparisons and alert decision as the [December protocol](SHORTLIST_TEST.md). Compare periods separately and retain every planned session and exclusion. Report whether the signs of the attention and directional comparisons agree across periods.
