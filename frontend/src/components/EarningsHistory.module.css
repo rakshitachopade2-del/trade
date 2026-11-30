@@ -1,0 +1,24 @@
+.history { color: #e6edf2; min-width: 0; padding-top: 16px; }
+.history h3 { font-size: 17px; margin: 0 0 5px; }
+.history h4 { font-size: 14px; margin: 14px 0 6px; }
+.companies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 12px; margin: 14px 0; }
+.companies article { border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+.companies h4 { margin: 0 0 10px; }
+.stats { display: grid; gap: 6px; font-size: 12px; margin: 0; }
+.stats div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 12px; }
+.stats dt, .history small, .fact span { color: #b7c6d2; }
+.stats dd { margin: 0; font-variant-numeric: tabular-nums; }
+.selectors { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0 14px; }
+.selectors label { display: grid; gap: 5px; font-size: 12px; }
+.selectors select { color: #e5edf2; background: #172633; border: 1px solid #496171; border-radius: 4px; padding: 6px 10px; min-height: 37px; max-width: 100%; }
+.filing { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 16px; font-size: 13px; }
+.history .note { padding-left: 11px; border-left: 2px solid #b69a62; }
+.scroll { overflow-x: auto; max-width: 100%; margin: 12px 0; }
+.scroll:focus-visible { outline: 2px solid #abe8ce; outline-offset: 2px; }
+.scroll table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; font-variant-numeric: tabular-nums; }
+.scroll th, .scroll td { padding: 8px 5px; border-bottom: 1px solid var(--line); }
+.scroll caption { text-align: left; margin-bottom: 6px; }
+.scroll small { display: block; font-size: 11px; font-weight: normal; }
+.fact { display: grid; gap: 3px; margin: 8px 0; font-size: 13px; }
+.history .foot { border-top: 1px solid var(--line); padding-top: 10px; }
+.version { overflow-wrap: anywhere; }

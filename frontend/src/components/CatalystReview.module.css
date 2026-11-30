@@ -1,0 +1,78 @@
+.review {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.review summary {
+  cursor: pointer;
+  color: #bae3d2;
+}
+.review p {
+  margin: 6px 0;
+  color: #bfced7;
+}
+.annotation,
+.watch {
+  margin-bottom: 8px;
+  border-left: 3px solid #5c768b;
+  padding: 1px 12px;
+  white-space: normal;
+}
+.watch {
+  border-color: #ddb26c;
+  background: #272822;
+}
+.annotationTitle {
+  color: #e5eef3;
+  font-weight: 650;
+}
+.watch .annotationTitle {
+  color: #f3d59a;
+}
+.review .impact {
+  color: #d9e6eb;
+}
+.lead a {
+  color: #addec8;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lead span,
+.lead small {
+  display: block;
+}
+.lead small,
+.review .coverage {
+  font-size: 12px;
+  color: #b3c1cb;
+}
+.items {
+  padding-left: 18px;
+  margin: 8px 0;
+}
+.items li {
+  margin: 6px 0;
+}
+.items a {
+  text-decoration: underline;
+}
+.items span {
+  display: block;
+  font-size: 12px;
+  color: #b6c5ce;
+}
+.sources,
+.later {
+  margin: 8px 0;
+}
+.later {
+  border-left: 2px solid #62758a;
+  padding-left: 10px;
+}
+.review .version {
+  font-size: 11px;
+  color: #9bafbf;
+}

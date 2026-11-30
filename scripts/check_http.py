@@ -44,6 +44,17 @@ def main() -> None:
         assert health["mode"] == "synthetic_demo" and health["orders_enabled"] is False
         with opener.open(base, timeout=2) as response:
             assert 'id="root"' in response.read().decode()
+        # Validate the development proxy preserves the loopback Host for browser writes.
+        # An empty JSON payload exercises validation without creating a user watch level.
+        for origin, expected in ((base, 422), ("https://example.org", 403)):
+            request = urllib.request.Request(base + "/api/workspace/levels", data=b"{}",
+                                             headers={"Origin": origin, "Content-Type": "application/json"})
+            try:
+                opener.open(request, timeout=2)
+            except urllib.error.HTTPError as exc:
+                assert exc.code == expected, (origin, exc.code)
+            else:
+                raise AssertionError("An invalid watch level was accepted")
         for minute, qualified in (("30", 0), ("35", 1), ("40", 1)):
             as_of = f"2026-10-30T09:{minute}:00+05:30"
             query = urllib.parse.urlencode({"as_of": as_of})

@@ -6,9 +6,9 @@ export function number(value: number | null, decimals = 2): string {
   }).format(value);
 }
 
-export function signed(value: number | null, suffix = '%'): string {
+export function signed(value: number | null, suffix = '%', decimals = 2): string {
   if (value === null || !Number.isFinite(value)) return 'Unknown';
-  return `${value > 0 ? '+' : ''}${number(value)}${suffix}`;
+  return `${value > 0 ? '+' : ''}${number(value, decimals)}${suffix}`;
 }
 
 export function time(value: string | null, includeDate = false): string {

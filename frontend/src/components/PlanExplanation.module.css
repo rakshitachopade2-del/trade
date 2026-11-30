@@ -1,0 +1,16 @@
+.panel {
+  margin-top: 1rem;
+}
+
+.panel button {
+  border: 1px solid currentColor;
+  border-radius: 0.4rem;
+  padding: 0.55rem 0.8rem;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.answer {
+  white-space: pre-line;
+}

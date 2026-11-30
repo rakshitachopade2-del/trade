@@ -1,0 +1,109 @@
+.panel {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.panel p {
+  margin: 0;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.panel .stamp {
+  color: #b6c5ce;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 12px 0;
+  color: #b6c5ce;
+  font-size: 13px;
+}
+.counts strong {
+  color: #e6edf2;
+  font-variant-numeric: tabular-nums;
+}
+.table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.table caption {
+  padding: 0 0 7px;
+  text-align: left;
+  color: #b6c5ce;
+}
+.table :is(td, th) {
+  padding: 8px 5px;
+  border-bottom: 1px solid #2c3d4b;
+  text-align: right;
+}
+.table th:first-child {
+  text-align: left;
+}
+.table small {
+  display: block;
+  color: #b6c5ce;
+}
+.news {
+  margin-top: 14px;
+}
+.news summary,
+.rules summary {
+  width: fit-content;
+  color: #bae3d2;
+}
+.news label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.news select {
+  max-width: 100%;
+  padding: 6px 8px;
+  border-radius: 5px;
+  border: 1px solid #3c505e;
+  background: #17232e;
+  color: #e6edf2;
+}
+.news p,
+.rules p {
+  margin-top: 9px;
+}
+@media (max-width: 650px) {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table tbody, .table tr, .table th, .table td {
+    display: block;
+  }
+  .table tr {
+    border-top: 1px solid #3c505e;
+    padding: 7px 0;
+  }
+  .table :is(td, th) {
+    border: 0;
+    padding: 2px 0;
+  }
+  .table td::before {
+    content: attr(data-label);
+    float: left;
+    color: #b6c5ce;
+  }
+}

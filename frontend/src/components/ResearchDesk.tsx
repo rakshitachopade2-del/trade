@@ -1,0 +1,779 @@
+import { useCallback, useEffect, useId, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import { captureLink, pinnedCapture, pinnedReview } from '../captureLink';
+import { number, safeSourceUrl, time } from '../format';
+import { changeLevel, getAlerts, getCharts, getEarnings, useDeskFeed } from '../workspaceData';
+import { CatalystReview } from './CatalystReview';
+import type { Charts, Draft, LiveCandidate } from '../workspaceData';
+import ArchiveChart from './ArchiveChart';
+import EarningsHistory from './EarningsHistory';
+import PlanExplanation from './PlanExplanation';
+import StrategyResearch, { MovesAndNews } from './StrategyResearch';
+import TimeframeEvidence from './TimeframeEvidence';
+import styles from './ResearchDesk.module.css';
+
+const panels = [
+  { id: 'charts', label: 'Chart shortlist' },
+  { id: 'moves', label: 'Live moves & news' },
+  { id: 'strategies', label: 'Strategy research' },
+  { id: 'earnings', label: 'Quarterly results' },
+  { id: 'alerts', label: 'Watch levels & alerts' },
+] as const;
+type Panel = (typeof panels)[number]['id'];
+const fromHash = (): Panel => panels.find((p) => '#' + p.id === window.location.hash.split('/')[0])?.id ?? 'charts';
+const rupees = (n: number) => '₹' + number(n);
+const stamp = (s: string | null) => (s ? time(s, true) + ' IST' : 'Awaiting first observation');
+const date = (s: string) =>
+  new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(s.slice(0, 10) + 'T12:00:00+05:30'));
+const today = () =>
+  new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date());
+
+function SourceLink({ url, children }: { url: string; children: ReactNode }) {
+  const href = safeSourceUrl(url);
+  return href ? (
+    <a href={href} target="_blank" rel="noreferrer">
+      {children} ↗
+    </a>
+  ) : (
+    <span>{children}</span>
+  );
+}
+function SectionTitle({ title, busy, refresh }: { title: string; busy: boolean; refresh: () => void }) {
+  return (
+    <div className={styles.sectionTitle}>
+      <h2>{title}</h2>
+      <button className={styles.refresh} onClick={refresh} disabled={busy}>
+        {busy ? 'Updating…' : 'Refresh'}
+      </button>
+    </div>
+  );
+}
+function LoadState({ error }: { error: string }) {
+  return error ? (
+    <div role="alert" className={styles.error}>
+      <strong>Unable to load this view</strong>
+      <p>{error}</p>
+    </div>
+  ) : (
+    <p className={styles.loading} role="status">
+      Reading local observations…
+    </p>
+  );
+}
+function Status({ text, good }: { text: string; good?: boolean }) {
+  return (
+    <span className={good ? styles.good : styles.status}>
+      <i />
+      {text}
+    </span>
+  );
+}
+function Metric({ name, value }: { name: string; value: ReactNode }) {
+  return (
+    <div>
+      <dt>{name}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+function LaunchScanner() {
+  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState('');
+  const [error, setError] = useState('');
+  async function open() {
+    setPending(true);
+    setResult('');
+    setError('');
+    try {
+      const res = await fetch('/api/workspace/start-scanner', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok || typeof payload?.message !== 'string')
+        throw new Error(
+          typeof payload?.detail === 'string'
+            ? payload.detail
+            : 'Unable to open Terminal. Use the collector command below.',
+        );
+      setResult(payload.message);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Unable to open Terminal.');
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <div className={styles.launch}>
+      <button type="button" className={styles.primary} disabled={pending} onClick={() => void open()}>
+        Open scanner login
+      </button>
+      {result && <p role="status">{result}</p>}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+function CollectorHelp({ launch }: { launch: boolean }) {
+  return (
+    <details className={styles.details}>
+      <summary>Start the market scanner</summary>
+      <p>
+        On a trading weekday, you can sign in from 06:00 IST. Collection begins after the first five-minute
+        candle closes at 09:20 IST. Ranking needs 20 completed candles.
+      </p>
+      {launch && <LaunchScanner />}
+      <code>python3 -m backend.app.kite_capture --universe --watch</code>
+      <p>
+        Enter the API key and secret at the hidden Terminal prompts and sign in through Kite. Leave the Mac
+        awake during collection.
+      </p>
+    </details>
+  );
+}
+function ChartDetail({ stock, watch }: { stock: LiveCandidate; watch: (draft: Draft) => void }) {
+  return (
+    <section className={styles.card} aria-label={stock.symbol + ' chart'}>
+      <div className={styles.detailHeader}>
+        <div>
+          <span className={styles.meta}>NSE cash equity</span>
+          <h3>{stock.symbol}</h3>
+        </div>
+        <div className={styles.quote}>
+          <span>Last completed close</span>
+          <b>{rupees(stock.close)}</b>
+        </div>
+      </div>
+      <ArchiveChart setup={stock} bars={stock.bars} />
+      <div className={styles.pad}>
+        <dl className={styles.metrics}>
+          <Metric name={'Watched ' + stock.direction} value={rupees(stock.level)} />
+          <Metric name="Gap to level" value={rupees(stock.gap_rupees)} />
+          <Metric name="RSI (14)" value={number(stock.rsi, 1)} />
+          <Metric
+            name={stock.direction === 'support' ? 'Lower Bollinger Band' : 'Upper Bollinger Band'}
+            value={rupees(stock.direction === 'support' ? stock.lower_band : stock.upper_band)}
+          />
+        </dl>
+        {stock.timeframes && <TimeframeEvidence values={stock.timeframes}/>}
+        <h4>Why it qualified</h4>
+        <ul className={styles.reasons}>
+          {stock.reasons.map((r, i) => (
+            <li key={i}>{r}</li>
+          ))}
+        </ul>
+        <p className={styles.detailText}>
+          <strong>Invalidation</strong> · {stock.invalidation}
+        </p>
+        <p className={styles.meta}>
+          Level from {date(stock.previous_session)} · Candle received {stamp(stock.available_at)}
+        </p>
+        <button
+          onClick={() => watch({ symbol: stock.symbol, direction: stock.direction, price: stock.level })}
+          className={styles.subButton}
+        >
+          Watch this level
+        </button>
+      </div>
+    </section>
+  );
+}
+function Coverage({ data }: { data: Charts }) {
+  const groups = new Map<string, string[]>();
+  for (const [symbol, reason] of Object.entries(data.coverage)) {
+    if (!groups.has(reason)) groups.set(reason, []);
+    groups.get(reason)!.push(symbol);
+  }
+  return (
+    <details className={styles.details}>
+      <summary>Scan coverage and rules</summary>
+      <p>
+        Proximity and approach to the previous session’s high or low take priority. Within comparable distance
+        bands, Bollinger Band confirmation comes first, followed by RSI and the exact gap.
+      </p>
+      {groups.size > 0 && (
+        <dl className={styles.coverage}>
+          {Array.from(groups, ([reason, symbols]) => (
+            <div key={reason}>
+              <dt>
+                {reason.replaceAll('_', ' ')} · {symbols.length}
+              </dt>
+              <dd>{symbols.join(', ')}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className={styles.meta}>
+        {data.source} · {data.rule_version}
+      </p>
+      <PlanExplanation />
+    </details>
+  );
+}
+const chartState = {
+  waiting: 'Awaiting capture',
+  current: 'Current scan',
+  stale: 'Stale scan',
+  closed: 'Session closed',
+  partial: 'Partial coverage',
+};
+function EmptyChartMessage({ scan }: { scan: Charts }) {
+  if (scan.state === 'waiting') {
+    return (
+      <>
+        <h3>Waiting for market candles</h3>
+        <p>The local collector checks stocks with listed options after each five-minute close.</p>
+      </>
+    );
+  }
+  if (scan.screened === 0) {
+    const warming = (scan.state === 'current' || scan.state === 'partial') &&
+      Object.values(scan.coverage).includes('warming_up');
+    return (
+      <>
+        <h3>{warming ? 'Indicators are warming up' : 'No stocks could be screened'}</h3>
+        <p>
+          {warming
+            ? 'Ranking needs 20 completed five-minute candles from this session. The earliest qualifying candle can close at 10:55 IST.'
+            : 'The scanner had insufficient eligible price or reference data to run the ranking.'}
+          {' '}Open “Scan coverage and rules” below for each stock’s status.
+        </p>
+      </>
+    );
+  }
+  return (
+    <>
+      <h3>No qualifying charts in this scan</h3>
+      <p>Open “Scan coverage and rules” below to see which stocks were evaluated and which were excluded.</p>
+    </>
+  );
+}
+function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
+  const pin = pinnedCapture();
+  const reviewPin = pin !== null ? pinnedReview() : null;
+  const load = useCallback((signal: AbortSignal) => getCharts(signal, pin, reviewPin), [pin, reviewPin]);
+  const feed = useDeskFeed(load, pin === null);
+  const [selection, setSelection] = useState('');
+  const d = feed.data;
+  const reviewedAt = d?.ranked.find((row) => row.catalyst?.later_review)?.catalyst?.later_review?.as_of;
+  const ranked = d?.ranked ?? [];
+  const stock = ranked.find((x) => x.symbol === selection) ?? ranked[0];
+  return (
+    <section aria-label="Chart shortlist">
+      <SectionTitle title="Intraday shortlist" {...feed} />
+      {pin !== null ? (
+        <p>
+          Requested cutoff {time(pin, true)} IST · <a href="/desk#charts">Return to live</a>
+        </p>
+      ) : (
+        d?.as_of && <a href={captureLink(d.as_of, 'charts')}>Link to this scan</a>
+      )}
+      {reviewPin !== null ? <p>Evidence cutoff {time(reviewPin, true)} IST</p> :
+        reviewedAt && d?.as_of && <p><a href={captureLink(d.as_of, 'charts', reviewedAt)}>Link to this review</a></p>}
+      {!d ? (
+        <LoadState error={feed.error} />
+      ) : (
+        <>
+          <div className={styles.strip}>
+            <div>
+              <Status
+                text={pin !== null ? 'Pinned capture' : chartState[d.state]}
+                good={pin === null && d.state === 'current'}
+              />
+              {d.bar_end && <span className={styles.meta}>Candle cutoff {stamp(d.bar_end)}</span>}
+            </div>
+            <p>{d.message}</p>
+          </div>
+          {d.as_of && (
+            <dl className={styles.totals}>
+              <Metric name="Eligible universe" value={d.universe_size} />
+              <Metric name="Screened" value={d.screened} />
+              <Metric name="Qualified" value={d.qualified} />
+              <Metric name="Scan completed" value={stamp(d.as_of)} />
+            </dl>
+          )}
+          {stock ? (
+            <div className={styles.chartGrid}>
+              <div className={styles.card}>
+                <div className={styles.listHeading}>
+                  <h3>Priority order</h3>
+                  <small>Top {ranked.length}</small>
+                </div>
+                <ol className={styles.rankList}>
+                  {ranked.map((s) => (
+                    <li key={s.symbol}>
+                      <button
+                        aria-pressed={s.symbol === stock.symbol}
+                        onClick={() => setSelection(s.symbol)}
+                      >
+                        <span>{s.rank}</span>
+                        <span>
+                          <b>{s.symbol}</b>
+                          <small>Approaching {s.direction}</small>
+                        </span>
+                        <strong>
+                          {rupees(s.gap_rupees)}
+                          <small>gap</small>
+                        </strong>
+                      </button>
+                      <CatalystReview catalyst={s.catalyst} stockReturnPct={s.catalyst?.stock_return_pct} />
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <ChartDetail stock={stock} watch={watch} />
+            </div>
+          ) : (
+            <div className={styles.empty}>
+              <div>
+                <EmptyChartMessage scan={d} />
+              </div>
+              <div className={styles.emptyActions}>
+                {d.state === 'waiting' && <LaunchScanner />}
+                <a className={styles.secondaryLink} href="#moves">Open live moves &amp; news</a>
+                <a className={styles.secondaryLink} href="/history">
+                  Explore historical charts <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </div>
+          )}
+          <div className={styles.tools}>
+            <Coverage data={d} />
+            <CollectorHelp launch={d.state !== 'waiting'} />
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+const briefState = {
+  ready: 'Brief ready',
+  partial: 'Partial coverage',
+  unavailable: 'Sources unavailable',
+  not_run: 'Awaiting first brief',
+  stale: 'Previous brief',
+};
+
+function EarningsPanel() {
+  const feed = useDeskFeed(getEarnings);
+  const d = feed.data;
+  const dates = [...new Set(d?.events.map((e) => e.event_date))].sort();
+  return (
+    <section aria-label="Quarterly results">
+      <SectionTitle title="Quarterly results brief" {...feed} />
+      {!d ? (
+        <LoadState error={feed.error} />
+      ) : (
+        <>
+          <div className={styles.strip}>
+            <div>
+              <Status text={briefState[d.status]} good={d.status === 'ready'} />
+              <span className={styles.meta}>
+                Window {date(d.window_start)} – {date(d.window_end)}
+              </span>
+            </div>
+            <p>{d.message}</p>
+          </div>
+          <dl className={styles.totals}>
+            <Metric name="Morning check time" value="06:00 IST" />
+            <Metric name="Eligible stocks" value={d.universe_count ?? 'Unknown'} />
+            <Metric
+              name="Last full check"
+              value={d.last_success_at ? stamp(d.last_success_at) : 'No complete check'}
+            />
+          </dl>
+          {dates.length ? (
+            dates.map((day) => (
+              <section className={styles.eventGroup} key={day}>
+                <h3>{date(day)}</h3>
+                {d.events
+                  .filter((event) => event.event_date === day)
+                  .map((e) => (
+                    <article
+                      className={styles.event}
+                      key={[e.symbol, e.status, e.available_at, e.title].join('|')}
+                    >
+                      <div className={styles.eventTop}>
+                        <h4>{e.symbol}</h4>
+                        <Status
+                          text={
+                            {
+                              scheduled: 'Meeting scheduled',
+                              rescheduled: 'Meeting rescheduled',
+                              published: 'Results published',
+                            }[e.status]
+                          }
+                          good={e.status === 'published'}
+                        />
+                      </div>
+                      <p>{e.title}</p>
+                      <div className={styles.eventFoot}>
+                        <SourceLink url={e.source_url}>{e.source}</SourceLink>
+                        <span>First observed {stamp(e.available_at)}</span>
+                        {e.published_at && <span>Notice published {stamp(e.published_at)}</span>}
+                        {!e.published_at && e.reported_on && <span>Exchange report {date(e.reported_on)}</span>}
+                      </div>
+                    </article>
+                  ))}
+              </section>
+            ))
+          ) : (
+            <div className={styles.empty}>
+              <div>
+                <h3>
+                  {d.status === 'ready' ? 'No matching results notices' : 'No verified notices to display'}
+                </h3>
+                <p>
+                  {d.status === 'ready'
+                    ? 'The checked feeds returned no qualifying quarterly notices for this date window.'
+                    : 'Review the source checks below for coverage and the last successful update.'}
+                </p>
+              </div>
+            </div>
+          )}
+          <details className={styles.details} open={d.status === 'partial' || d.status === 'unavailable'}>
+            <summary>Exchange source checks</summary>
+            <div className={styles.sources}>
+              {d.sources.map((s) => (
+                <div key={s.name}>
+                  <div>
+                    <SourceLink url={s.url}>{s.name}</SourceLink>
+                    <Status text={s.status === 'ok' ? 'Checked' : 'Unavailable'} good={s.status === 'ok'} />
+                  </div>
+                  <p>{s.detail}</p>
+                  {s.observed_at && <small>{stamp(s.observed_at)}</small>}
+                </div>
+              ))}
+            </div>
+            <p className={styles.meta}>
+              Snapshot {stamp(d.as_of)} · Eligibility {d.universe_as_of ? date(d.universe_as_of) : 'unknown'}{' '}
+              · {d.rule_version}
+            </p>
+          </details>
+          <details className={styles.details}>
+            <summary>How the morning brief works</summary>
+            <p>
+              Each brief covers the day through the next weekday, including Saturday and Sunday before Monday.
+              Scheduled meetings and published results are labelled separately.
+            </p>
+            <p>To capture a fresh brief immediately, run this from the project folder.</p>
+            <code>.venv/bin/python -m backend.app.exchange_brief</code>
+            <p>To enable the daily schedule on a Mac set to India Standard Time, run this once.</p>
+            <code>.venv/bin/python scripts/install_morning_brief.py install</code>
+          </details>
+        </>
+      )}
+      <EarningsHistory />
+    </section>
+  );
+}
+
+type AlertFeed = ReturnType<typeof useDeskFeed<Awaited<ReturnType<typeof getAlerts>>>>;
+function AlertsPanel({ feed, draft }: { feed: AlertFeed; draft: Draft | null }) {
+  const [symbol, setSymbol] = useState(draft?.symbol ?? '');
+  const [direction, setDirection] = useState<Draft['direction']>(draft?.direction ?? 'support');
+  const [price, setPrice] = useState(draft ? String(draft.price) : '');
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const formId = useId();
+  const d = feed.data;
+  async function mutate(payload: Draft | number, success: string) {
+    setSaving(true);
+    setNotice('');
+    setError('');
+    try {
+      await changeLevel(payload);
+      if (typeof payload !== 'number') {
+        setSymbol('');
+        setPrice('');
+      }
+      setNotice(success);
+      feed.refresh();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Unable to save the change.');
+    } finally {
+      setSaving(false);
+    }
+  }
+  function add(event: FormEvent) {
+    event.preventDefault();
+    const ticker = symbol.trim().toUpperCase(),
+      value = Number(price);
+    if (!/^[A-Z0-9][A-Z0-9.&-]{0,31}$/.test(ticker)) {
+      setError('Enter the NSE trading symbol, for example INFY or M&M.');
+      return;
+    }
+    if (!Number.isFinite(value) || value <= 0) {
+      setError('Enter a price greater than zero.');
+      return;
+    }
+    void mutate({ symbol: ticker, price: value, direction }, 'Saved watch level for ' + ticker + '.');
+  }
+  return (
+    <section aria-label="Watch levels and alerts">
+      <SectionTitle title="Watch levels & alerts" {...feed} />
+      {!d ? (
+        <LoadState error={feed.error} />
+      ) : (
+        <div className={styles.alertGrid}>
+          <section className={styles.card}>
+            <div className={styles.pad}>
+              <h3>Manual watch levels</h3>
+              <p className={styles.detailText}>
+                Save a level now. It becomes eligible for alerts when fresh prices arrive for that
+                options-listed stock.
+              </p>
+              <form className={styles.form} onSubmit={add}>
+                <label htmlFor={formId + 'symbol'}>
+                  NSE symbol
+                  <input
+                    id={formId + 'symbol'}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    value={symbol}
+                    placeholder="e.g. INFY"
+                    onChange={(e) => setSymbol(e.target.value.toUpperCase())}
+                    required
+                  />
+                </label>
+                <label>
+                  Level type
+                  <select
+                    value={direction}
+                    onChange={(e) => setDirection(e.target.value as Draft['direction'])}
+                  >
+                    <option value="support">Support</option>
+                    <option value="resistance">Resistance</option>
+                  </select>
+                </label>
+                <label>
+                  Price (₹)
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    inputMode="decimal"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    required
+                  />
+                </label>
+                <button className={styles.primary} disabled={saving} type="submit">
+                  Save watch level
+                </button>
+              </form>
+              {notice && (
+                <p className={styles.success} role="status">
+                  {notice}
+                </p>
+              )}
+              {error && (
+                <p className={styles.error} role="alert">
+                  {error}
+                </p>
+              )}
+              <div className={styles.listHeading}>
+                <h4>Saved levels</h4>
+                <small>{d.levels.length}</small>
+              </div>
+              {d.levels.length ? (
+                <ul className={styles.levels}>
+                  {d.levels.map((l) => (
+                    <li key={l.id}>
+                      <div>
+                        <b>{l.symbol}</b>
+                        <small>
+                          {l.direction} · {rupees(l.price)}
+                        </small>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        aria-label={'Remove ' + l.symbol + ' ' + l.direction + ' at ' + rupees(l.price)}
+                        onClick={() => void mutate(l.id, 'Removed the watch level for ' + l.symbol + '.')}
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={styles.meta}>No manual levels saved.</p>
+              )}
+            </div>
+          </section>
+          <section className={styles.card}>
+            <div className={styles.pad}>
+              <h3>Recent alerts</h3>
+              {d.events.length ? (
+                <ol className={styles.events}>
+                  {d.events.map((e) => (
+                    <li key={e.id}>
+                      <div>
+                        <b>{e.symbol}</b>
+                        <span>{e.origin === 'manual' ? 'Manual level' : 'Scanner level'}</span>
+                      </div>
+                      <p>
+                        {e.direction === 'support' ? 'Support' : 'Resistance'} {rupees(e.level)} · Close{' '}
+                        {rupees(e.price)}
+                      </p>
+                      <small>
+                        Bar {stamp(e.bar_end)} · Observed {stamp(e.observed_at)}
+                      </small>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className={styles.detailText}>
+                  Alerts will appear here as completed candles reach manual or scanner levels.
+                </p>
+              )}
+              <details className={styles.details}>
+                <summary>Alert rules</summary>
+                <p>
+                  A completed five-minute close within 0.25% of a manual watch level, or a crossing in its
+                  direction, triggers an in-app alert. The level rearms when price moves away on the approach
+                  side.
+                </p>
+                <p>
+                  The scanner also records fresh entries into qualifying chart setups. View this feed from the
+                  desk to check alerts.
+                </p>
+                <small>{d.rule_version}</small>
+              </details>
+            </div>
+          </section>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default function ResearchDesk() {
+  const [panel, setPanel] = useState<Panel>(fromHash);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const feed = useDeskFeed(getAlerts);
+  const [seen, setSeen] = useState<number | null>(null);
+  const [notification, setNotification] = useState('');
+  useEffect(() => {
+    document.title = 'Research desk · Trade Research Desk';
+    const update = () => setPanel(fromHash());
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
+  useEffect(() => {
+    if (!feed.data) return;
+    const items = feed.data.events;
+    const latest = items.reduce((id, e) => Math.max(id, e.id), 0);
+    if (seen !== null && latest > seen) {
+      const entry = items.find((e) => e.id === latest)!;
+      setNotification(
+        entry.symbol +
+          ' reached a ' +
+          entry.origin +
+          ' ' +
+          entry.direction +
+          ' level at ' +
+          rupees(entry.level) +
+          '.',
+      );
+    }
+    if (seen !== latest) setSeen(latest);
+  }, [feed.data, seen]);
+  const watch = (next: Draft) => {
+    setDraft(next);
+    window.location.hash = 'alerts';
+  };
+  return (
+    <div className={styles.page}>
+      <a
+        className={styles.skip}
+        href="#desk-main"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById('desk-main')?.focus();
+        }}
+      >
+        Skip to workspace
+      </a>
+      <header className={styles.header}>
+        <div className={styles.navInner}>
+          <a className={styles.brand} href="/desk">
+            <img src="/trade-research-icon.png" alt="" />
+            Trade Research Desk
+          </a>
+          <nav aria-label="Workspace views">
+            <a href="/desk" aria-current="page">
+              Research desk
+            </a>
+            <a href="/history">Historical replay</a>
+          </nav>
+        </div>
+      </header>
+      <main id="desk-main" tabIndex={-1} className={styles.main}>
+        <div className={styles.hero}>
+          <div>
+            <p className={styles.kicker}>NSE equities · Options-listed stocks</p>
+            <h1>Research desk</h1>
+          </div>
+          <p className={styles.today}>
+            {today()}
+            <small>India Standard Time</small>
+          </p>
+        </div>
+        <nav className={styles.panels} aria-label="Daily research">
+          {panels.map((p) => (
+            <a
+              key={p.id}
+              href={p.id === 'strategies' ? '#strategies/overall' : '#' + p.id}
+              onClick={() => {
+                setPanel(p.id);
+                setDraft(null);
+              }}
+              aria-current={panel === p.id ? 'page' : undefined}
+            >
+              {p.label}
+            </a>
+          ))}
+        </nav>
+        <div aria-live="polite">
+          {notification && (
+            <div className={styles.notification}>
+              <span>{notification}</span> <a href="#alerts">View alerts</a>
+              <button
+                type="button"
+                aria-label="Dismiss alert notification"
+                onClick={() => setNotification('')}
+              >
+                ×
+              </button>
+            </div>
+          )}
+        </div>
+        {panel === 'charts' ? (
+          <ChartsPanel watch={watch} />
+        ) : panel === 'moves' ? (
+          <MovesAndNews />
+        ) : panel === 'strategies' ? (
+          <StrategyResearch />
+        ) : panel === 'earnings' ? (
+          <EarningsPanel />
+        ) : (
+          <AlertsPanel feed={feed} draft={draft} />
+        )}
+      </main>
+    </div>
+  );
+}
