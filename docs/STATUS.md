@@ -7,6 +7,7 @@ Updated: 30 November 2026 (IST).
 - `.venv/bin/python -m unittest discover -s backend/tests -q` passed all 227 tests in the workspace and again in a temporary checkout containing only files staged for Git. `.venv/bin/python -m backend.app.validate` verified 6 synthetic instruments, 27 bars, 5 eligibility records and 2 evidence records in both environments. The backend test run emitted the existing Starlette deprecation warning.
 - `npm --prefix frontend test` passed all 38 tests. `npm --prefix frontend run build` passed TypeScript checks and built 65 modules. `.venv/bin/python -m pip check` and `git diff --cached --check` both passed. The browser suite was skipped in this release check because its test server needs the running desk's port.
 - The repository includes the strategy rules, aggregate comparisons, and public filing references. Original research notes with individual price observations are retained under the ignored `private-data/release-notes/` directory on the owner's Mac.
+- The 30 November attempt to publish `3eabcdf` with `git push origin main` returned HTTP 403. GitHub reported read access for the active account and no pending invitation to this repository. At that check `git ls-remote origin refs/heads/main` still returned `a407e04`.
 
 ## Local paper testing from 30 November, 12:56 IST
 
