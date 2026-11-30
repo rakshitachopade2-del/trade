@@ -4,7 +4,7 @@ import math
 from datetime import datetime, time, timedelta
 
 from .loader import IST
-from .models import Bar, Dataset, Instrument
+from .models import Bar, Dataset, Eligibility, Instrument
 
 RULE_VERSION = "opening-range-v0.1"
 MAX_AGE_SECONDS = 300
@@ -18,13 +18,16 @@ def known_bars(dataset: Dataset, symbol: str, as_of: datetime, start: datetime) 
                    bar.bar_start.date() == start.date()), key=lambda bar: bar.bar_end)
 
 
-def availability(dataset: Dataset, symbol: str, as_of: datetime) -> str:
+def eligibility_at(dataset: Dataset, symbol: str, as_of: datetime) -> Eligibility | None:
     records = [row for row in dataset.eligibility if row.symbol == symbol and
                row.available_at <= as_of and row.effective_from <= as_of and
                (row.effective_to is None or as_of < row.effective_to)]
-    if not records:
-        return "unknown"
-    return max(records, key=lambda row: (row.available_at, row.effective_from)).status
+    return max(records, key=lambda row: (row.available_at, row.effective_from), default=None)
+
+
+def availability(dataset: Dataset, symbol: str, as_of: datetime) -> str:
+    row = eligibility_at(dataset, symbol, as_of)
+    return row.status if row else "unknown"
 
 
 def first_range(bars: list[Bar], start: datetime) -> list[Bar]:

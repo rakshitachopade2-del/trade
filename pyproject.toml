@@ -17,3 +17,6 @@ trade-validate = "backend.app.validate:main"
 
 [tool.setuptools.packages.find]
 include = ["backend*"]
+
+[tool.setuptools.package-data]
+"backend.app" = ["earnings_release_pilot.csv"]

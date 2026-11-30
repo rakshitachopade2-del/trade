@@ -144,27 +144,15 @@ def read_records(directory: Path, filename: str, fields: list[str], parser: Call
     return tuple(item for item, _ in seen.values())
 
 
-def load_dataset(directory: Path | str = DEMO_DIRECTORY) -> Dataset:
-    directory = Path(directory).resolve()
-    errors: list[str] = []
+def load_universe(directory: Path, errors: list[str]) -> tuple[tuple[Instrument, ...], tuple[Eligibility, ...]]:
     instruments = read_records(directory, "instruments.csv", list(Instrument.__dataclass_fields__),
                                instrument, lambda x: x.symbol, errors)
-    bars = read_records(directory, "prices.csv", list(Bar.__dataclass_fields__), bar,
-                        lambda x: (x.symbol, x.bar_start, x.bar_end), errors)
     eligibility_rows = read_records(directory, "eligibility.csv", list(Eligibility.__dataclass_fields__),
                                     eligibility, lambda x: (x.symbol, x.effective_from, x.available_at), errors)
-    evidence_rows = read_records(directory, "evidence.csv", list(Evidence.__dataclass_fields__), evidence,
-                                lambda x: x.id, errors)
     symbols = {item.symbol for item in instruments}
-    for filename, records in (("prices.csv", bars), ("eligibility.csv", eligibility_rows),
-                              ("evidence.csv", evidence_rows)):
-        for item in records:
-            if item.symbol not in symbols:
-                errors.append(f"{filename}: symbol {item.symbol!r} is absent from instruments.csv")
-    if sum(item.kind == "benchmark" for item in instruments) != 1:
-        errors.append("instruments.csv: exactly one benchmark instrument is required")
-    if not bars:
-        errors.append("prices.csv: at least one valid price bar is required")
+    for item in eligibility_rows:
+        if item.symbol not in symbols:
+            errors.append(f"eligibility.csv: symbol {item.symbol!r} is absent from instruments.csv")
     # Later publications explicitly supersede older known eligibility; two
     # contradictory statuses published simultaneously have no reliable winner.
     for index, left in enumerate(eligibility_rows):
@@ -176,6 +164,26 @@ def load_dataset(directory: Path | str = DEMO_DIRECTORY) -> Dataset:
             if overlap:
                 errors.append(f"eligibility.csv: contradictory overlapping intervals for {left.symbol} "
                               f"with the same available_at {left.available_at.isoformat()}")
+    return instruments, eligibility_rows
+
+
+def load_dataset(directory: Path | str = DEMO_DIRECTORY) -> Dataset:
+    directory = Path(directory).resolve()
+    errors: list[str] = []
+    instruments, eligibility_rows = load_universe(directory, errors)
+    bars = read_records(directory, "prices.csv", list(Bar.__dataclass_fields__), bar,
+                        lambda x: (x.symbol, x.bar_start, x.bar_end), errors)
+    evidence_rows = read_records(directory, "evidence.csv", list(Evidence.__dataclass_fields__), evidence,
+                                lambda x: x.id, errors)
+    symbols = {item.symbol for item in instruments}
+    for filename, records in (("prices.csv", bars), ("evidence.csv", evidence_rows)):
+        for item in records:
+            if item.symbol not in symbols:
+                errors.append(f"{filename}: symbol {item.symbol!r} is absent from instruments.csv")
+    if sum(item.kind == "benchmark" for item in instruments) != 1:
+        errors.append("instruments.csv: exactly one benchmark instrument is required")
+    if not bars:
+        errors.append("prices.csv: at least one valid price bar is required")
     if errors:
         raise DataValidationError(errors)
     is_demo = directory == DEMO_DIRECTORY.resolve()
