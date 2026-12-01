@@ -160,7 +160,7 @@ function Study({ report }: { report: Report }) {
 }
 
 function HistoryRequest() {
-  const request = useArchiveRequest(getHistory);
+  const request = useArchiveRequest('Historical earnings study', getHistory);
   if (request.error) return <div role="alert"><p>{request.error}</p><button className={desk.refresh} onClick={request.retry}>Retry</button></div>;
   if (!request.result) return <p role="status">Reading the saved earnings study…</p>;
   if (!request.result.report) return <p>No historical earnings study has been saved on this computer.</p>;

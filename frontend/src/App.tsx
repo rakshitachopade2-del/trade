@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { trackActivity } from './activity';
 import { getDemo, getReplay } from './api';
 import type { DemoConfig, Replay } from './types';
 import { dateLabel, time } from './format';
@@ -31,7 +32,7 @@ export default function App() {
     let active = true;
     setConfigError(null);
     setLoading(true);
-    getDemo(controller.signal).then((result) => {
+    trackActivity('Synthetic replay settings', () => getDemo(controller.signal), controller.signal).then((result) => {
       if (!active) return;
       setDemo(result);
       setAsOf(result.default_as_of);
@@ -48,10 +49,9 @@ export default function App() {
     const requestId = ++replayRequestId.current;
     const controller = new AbortController();
     let active = true;
-    setReplay(null);
     setReplayError(null);
     setLoading(true);
-    getReplay(asOf, controller.signal).then((result) => {
+    trackActivity('Synthetic replay', () => getReplay(asOf, controller.signal), controller.signal).then((result) => {
       if (!active || requestId !== replayRequestId.current) return;
       setReplay(result);
       setSelected((current) => result.candidates.some((item) => item.symbol === current) ? current : result.candidates[0]?.symbol ?? null);
@@ -75,7 +75,6 @@ export default function App() {
 
   function refreshReplay() {
     replayRequestId.current += 1;
-    setReplay(null);
     setReplayError(null);
     setLoading(true);
     setReplayAttempt((attempt) => attempt + 1);
@@ -104,10 +103,10 @@ export default function App() {
         <div id="overview" className={styles.pageHeading}><div><p className="eyebrow">OBSERVE. VERIFY. DECIDE.</p><h1>A clearer view of the setup.</h1><p className={styles.subtitle}>Inspect the underlying, understand the evidence, keep the decision yours.</p></div><div className={styles.date}>{dateLabel(asOf || null)}<span>Point-in-time replay · IST</span></div></div>
         <div className={styles.demoNotice}><span className={styles.noticeIcon} aria-hidden="true">i</span><p><strong>Synthetic data, real research discipline.</strong> All companies, prices and financial evidence in this demo are fictional. This is not current market data.</p><span className={styles.noticeTag}>DEMO ONLY</span></div>
         <section className={styles.toolbar} aria-label="Replay controls"><div className={styles.replayControl}><span className={styles.clock} aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" /><path d="M10 6v4l3 2" /></svg></span><label htmlFor="as-of">Replay as of</label><select id="as-of" value={asOf} onChange={(event) => changeReplay(event.target.value)} disabled={!demo}>{!demo && <option value="">Loading times…</option>}{demo?.replay_times.map((value) => <option key={value} value={value}>{time(value)} IST</option>)}</select><span className={styles.availableOnly}>Only evidence available at this time</span></div><button type="button" onClick={refreshReplay} disabled={!demo || loading} className={styles.refresh}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 7a6 6 0 1 0 .5 5M15 3v4h-4" /></svg>{loading ? 'Loading replay' : 'Refresh replay'}</button></section>
-        <div className={styles.liveStatus} role="status" aria-live="polite">{loading ? 'Loading the selected replay. Previous results have been cleared.' : replay ? `${replay.summary.total} underlying screens loaded for ${time(replay.as_of)} IST.` : ''}</div>
-        {error && <section className={styles.error} role="alert"><span className={styles.errorIcon} aria-hidden="true">!</span><div><h2>Unable to load research</h2><p>{error}</p><p>No cached or generated market results are shown.</p><button type="button" className={styles.retry} onClick={() => configError ? setConfigAttempt((attempt) => attempt + 1) : refreshReplay()}>Retry connection</button></div></section>}
-        {loading && !error && <div className={styles.loading} aria-hidden="true"><div className={styles.loadingDot} /><strong>Assembling the replay</strong><p>Checking the selected time and available evidence.</p></div>}
-        {replay && currentReplay && !loading && !error && <>
+        <div className={styles.liveStatus} role="status" aria-live="polite">{loading ? (currentReplay ? 'Refreshing this replay…' : 'Loading the selected replay…') : currentReplay && !error ? `${currentReplay.summary.total} underlying screens loaded for ${time(currentReplay.as_of)} IST.` : ''}</div>
+        {error && <section className={styles.error} role="alert"><span className={styles.errorIcon} aria-hidden="true">!</span><div><h2>{currentReplay ? 'Unable to refresh replay' : 'Unable to load research'}</h2><p>{error}</p><p>{currentReplay ? 'Showing the last loaded replay for ' + time(currentReplay.as_of) + ' IST.' : 'No cached or generated market results are shown.'}</p><button type="button" className={styles.retry} onClick={() => configError ? setConfigAttempt((attempt) => attempt + 1) : refreshReplay()}>Retry connection</button></div></section>}
+        {loading && !currentReplay && !error && <div className={styles.loading} aria-hidden="true"><div className={styles.loadingDot} /><strong>Assembling the replay</strong><p>Checking the selected time and available evidence.</p></div>}
+        {replay && currentReplay && <>
           <SummaryCards summary={replay.summary} />
           <div className={styles.researchHeader}><span className={styles.sectionKicker}>REPLAY RESEARCH</span><span><i />As of {time(replay.as_of)} IST <b>·</b> {replay.rule_version}</span></div>
           <div className={styles.researchGrid}><CandidateList candidates={replay.candidates} selected={selected} onSelect={setSelected} />{candidate ? <ResearchDetail candidate={candidate} /> : <div className={styles.noSelection}>No underlying screens returned for this replay.</div>}</div>

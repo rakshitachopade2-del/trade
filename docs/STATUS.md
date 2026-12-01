@@ -1,6 +1,14 @@
 # Project status
 
-Updated: 30 November 2026 (IST).
+Updated: 1 December 2026 (IST).
+
+## Visible refresh and collection status on 1 December
+
+The desktop and mobile desk now keep a status bar at the top throughout navigation. The bar distinguishes the selected view's request from a worker's analysis. The Activity button shows all four workers, their last recorded timestamps, and a next check when the worker reports one. A failed refresh preserves the user's current chart and marks it as previously loaded. A change of stock, time or study requires data for the new selection.
+
+- `.venv/bin/python -m unittest discover -s backend/tests -q` passed 250 tests. Fixture validation and `.venv/bin/python -m pip check` passed. Tests covered worker interruption and concurrency, partial publication, an older collector, and read-only or inaccessible status storage.
+- `npm --prefix frontend test` passed 54 tests. `npm --prefix frontend run build` passed type checking and built 70 modules. The eight Playwright replay checks passed in an isolated copy using separate loopback ports. A Chrome check against the compiled desk delayed a refresh, simulated a failure and retried successfully. The expanded source list remained open and its visible position stayed anchored. The desktop and both mobile layouts kept the indicator pinned.
+- Verified `/api/workspace/activity` on the normal local dashboard. Today's collector was already running before the update. Its held lock and saved publications are visible. Detailed in-progress phases become available with the next normal collector start. The 15:30 IST deadline still governs collection.
 
 ## Automatic collection stops at 15:30 IST
 

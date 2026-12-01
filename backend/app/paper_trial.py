@@ -20,6 +20,7 @@ from .loader import IST, parse_timestamp
 from .paper_outcomes import OUTCOME_RULE_VERSION, entry_at, score_signal
 from .paper_signals import CHART_RULE, NEWS_RULE, RELATIVE_RULE, SIGNAL_RULE, freeze_signals
 from .session_cutoff import collection_deadline, run_collection_cli
+from .workspace_activity import worker_activity
 
 VERSION = "live-cash-paper-v1"
 LEDGER = DATABASE.parents[1] / "strategies" / "paper-tests.sqlite3"
@@ -226,18 +227,26 @@ def watch(stop):
     if start >= deadline or stop.is_set():
         return
     LEDGER.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with LEDGER.with_suffix(".lock").open("a") as lock:
+    with LEDGER.with_suffix(".lock").open("a") as lock, worker_activity(LEDGER, "paper", clock) as phase:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return
         while not stop.is_set() and clock() < deadline:
+            phase("running", "Checking saved signals and scoring available paper-test outcomes.")
             try:
                 run_once()
             except (OSError, sqlite3.Error, ValueError):
                 LOG.exception("Could not update the local paper tests")
-            remaining = (deadline - clock()).total_seconds()
-            if remaining <= 0 or stop.wait(min(20, remaining)):
+                state, message = "error", "The latest paper-test check failed."
+            else:
+                state, message = "between", "Paper-test check finished."
+            finished = clock()
+            if finished >= deadline:
+                return
+            wake = min(finished + timedelta(seconds=20), deadline)
+            phase(state, message, wake if wake < deadline else None)
+            if stop.wait((wake - finished).total_seconds()):
                 return
 
 

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearchDesk from '../src/components/ResearchDesk';
@@ -108,6 +108,39 @@ function mockRoutes(chartPayload: unknown = waiting, earningsPayload: unknown = 
   return mock;
 }
 describe('daily desk', () => {
+  it('preserves chart selection and open details through a slow poll, failure and retry', async () => {
+    vi.useFakeTimers();
+    const data = { ...complete, qualified: 2, ranked: [stock, { ...stock, symbol: 'OTHER', rank: 2 }] };
+    let reads = 0;
+    let finishPoll!: (value: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith('/alerts')) return jsonResponse(alerts);
+      if (String(input).endsWith('/charts')) {
+        if (++reads === 2) return new Promise<Response>(resolve => { finishPoll = resolve; });
+        return jsonResponse(data);
+      }
+      return new Response(null, { status: 404 });
+    }));
+    await act(async () => { render(<ResearchDesk />); });
+    fireEvent.click(screen.getByRole('button', { name: /2\s*OTHER/ }));
+    const summary = screen.getByText('Scan coverage and rules');
+    fireEvent.click(summary);
+    const chart = screen.getByRole('heading', { name: 'OTHER' });
+    await act(async () => { vi.advanceTimersByTime(30_000); });
+    expect(reads).toBe(2);
+    expect(chart).toBeVisible();
+    expect(summary.closest('details')).toHaveAttribute('open');
+    await act(async () => { finishPoll(jsonResponse({}, 503)); });
+    expect(screen.getByRole('alert')).toHaveTextContent('Showing the last loaded results');
+    expect(screen.getByText('Last loaded scan')).toBeVisible();
+    expect(chart).toBeVisible();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Refresh' })); });
+    expect(reads).toBe(3);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(chart).toBeVisible();
+    expect(summary.closest('details')).toHaveAttribute('open');
+  });
+
   it('keeps all chart ranks accessible when news coverage differs', async () => {
     const user = userEvent.setup();
     const first = { ...stock, catalyst: catalystFixture(stock.symbol, asOf, cutoff) };

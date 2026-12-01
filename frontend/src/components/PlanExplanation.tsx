@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { trackActivity } from '../activity';
 import styles from './PlanExplanation.module.css';
 
 export default function PlanExplanation() {
@@ -9,12 +10,15 @@ export default function PlanExplanation() {
     setBusy(true);
     setError('');
     try {
-      const response = await fetch('/api/workspace/explain-rule', { method: 'POST', headers: { Accept: 'application/json' } });
-      const data = await response.json();
-      if (!response.ok || typeof data.explanation !== 'string') {
-        throw new Error(typeof data.detail === 'string' ? data.detail : 'The explanation is unavailable.');
-      }
-      setAnswer(data.explanation);
+      const explanation = await trackActivity('ChatGPT rule explanation', async () => {
+        const response = await fetch('/api/workspace/explain-rule', { method: 'POST', headers: { Accept: 'application/json' } });
+        const data = await response.json();
+        if (!response.ok || typeof data.explanation !== 'string') {
+          throw new Error(typeof data.detail === 'string' ? data.detail : 'The explanation is unavailable.');
+        }
+        return data.explanation;
+      });
+      setAnswer(explanation);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The local server is unavailable.');
     } finally {

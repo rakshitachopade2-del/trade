@@ -44,7 +44,7 @@ describe('research replay', () => {
     expect(screen.getByText(/Available to the system by 30 Oct 2026, 09:40 IST/)).toBeInTheDocument();
   });
 
-  it('clears results on an HTTP failure and can retry without substituting demo data', async () => {
+  it('keeps the selected replay visible on a refresh failure and can retry', async () => {
     let failReplay = false;
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = path(input);
@@ -54,11 +54,13 @@ describe('research replay', () => {
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByRole('button', { name: /ALPHA/ });
+    const beta = await screen.findByRole('button', { name: /BETA/ });
+    await user.click(beta);
     failReplay = true;
     await user.click(screen.getByRole('button', { name: 'Refresh replay' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 503');
-    expect(screen.queryByRole('button', { name: /ALPHA/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Showing the last loaded replay');
+    expect(beta).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('Synthetic demo')).toBeInTheDocument();
     failReplay = false;
     await user.click(screen.getByRole('button', { name: 'Retry connection' }));

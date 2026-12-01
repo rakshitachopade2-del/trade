@@ -160,12 +160,12 @@ function Sample({ data, prospective }: { data: Cohort; prospective: boolean }) {
 }
 
 export default function PaperTests() {
-  const { result, error, retry } = useArchiveRequest(getReport);
+  const { result, error, busy, retry } = useArchiveRequest('Paper tests', getReport);
   return (
     <section className={styles.panel} aria-label="Paper tests">
       <header className={styles.header}>
         <div><h3>Paper tests</h3><p>Simulated 30-minute trades in the underlying stocks. A flat position returns 0%.</p></div>
-        <button className={desk.refresh} onClick={retry} disabled={!result && !error}>Refresh results</button>
+        <button className={desk.refresh} onClick={retry} disabled={busy}>Refresh results</button>
       </header>
       {error && <p role="alert" className={desk.error}>{error}</p>}
       {!result && !error && <p role="status">Loading the local paper test report…</p>}

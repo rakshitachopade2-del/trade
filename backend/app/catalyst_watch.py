@@ -14,6 +14,7 @@ from .exchange_brief import connect, database
 from .kite_capture_data import DATABASE, continuous_close
 from .loader import IST
 from .session_cutoff import CollectionEnded, check_collection, collection_deadline, run_collection_cli
+from .workspace_activity import worker_activity
 from .workspace_catalysts import persist_decisions, review_scan
 
 LOG = logging.getLogger(__name__)
@@ -56,7 +57,7 @@ def watch(stop, *, once=False):
     news_path = database()
     news_path.parent.mkdir(mode=0o700, exist_ok=True, parents=True)
     lock_path = news_path.with_suffix(".catalysts.lock")
-    with lock_path.open("a") as lock:
+    with lock_path.open("a") as lock, worker_activity(news_path, "news", lambda: datetime.now(IST)) as phase:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
@@ -64,6 +65,7 @@ def watch(stop, *, once=False):
         cursor = ""
         previous_check = None
         while not stop.is_set() and datetime.now(IST) < deadline:
+            phase("running", "Checking due news feeds and reviewing saved stock moves.")
             try:
                 checks = catalyst_sources.capture(news_path, fetch=fetch)
                 if stop.is_set() or datetime.now(IST) >= deadline:
@@ -78,8 +80,15 @@ def watch(stop, *, once=False):
                 LOG.warning("Catalyst collection will retry after %s", type(exc).__name__)
                 if once:
                     raise
-            remaining = (deadline - datetime.now(IST)).total_seconds()
-            if once or remaining <= 0 or stop.wait(min(45, remaining)):
+                state, message = "error", "The latest news review failed."
+            else:
+                state, message = "between", "News review finished."
+            finished = datetime.now(IST)
+            if once or finished >= deadline:
+                break
+            wake = min(finished + timedelta(seconds=45), deadline)
+            phase(state, message, wake if wake < deadline else None)
+            if stop.wait((wake - finished).total_seconds()):
                 break
 
 

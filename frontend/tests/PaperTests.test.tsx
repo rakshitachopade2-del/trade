@@ -53,6 +53,8 @@ describe('paper stock tests', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole('button', { name: 'Refresh results' }));
     expect(await screen.findByRole('region', { name: 'Retrospective replay' })).toBeVisible();
+    expect(within(replay).getByLabelText('Direction to compare')).toHaveValue('fade');
+    expect(news).toBeVisible();
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 

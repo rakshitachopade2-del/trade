@@ -38,7 +38,7 @@ async function stopBackend() {
 
 async function selectTime(page: Page, minute: string) {
   await page.getByRole('combobox', { name: 'Replay as of' }).selectOption(`2026-10-30T09:${minute}:00+05:30`);
-  await expect(page.getByRole('status')).toContainText(`loaded for 09:${minute} IST`);
+  await expect(page.getByRole('main').getByRole('status')).toContainText(`loaded for 09:${minute} IST`);
 }
 
 async function checkLayout(page: Page) {
@@ -100,13 +100,13 @@ test('replay, evidence, exclusions, keyboard access and responsive layout', asyn
   expect(errors).toEqual([]);
 });
 
-test('real backend outage clears results and retry recovers', async ({ page }, testInfo) => {
+test('real backend outage preserves a loaded view and retry recovers', async ({ page }, testInfo) => {
   await page.goto('/');
   await expect(page.getByRole('button', { name: /ALPHA/ })).toBeVisible();
   await stopBackend();
   await page.getByRole('button', { name: 'Refresh replay' }).click();
-  await expect(page.getByRole('alert')).toContainText('Unable to load research');
-  await expect(page.getByRole('button', { name: /ALPHA/ })).toHaveCount(0);
+  await expect(page.getByRole('alert').filter({ hasText: 'Showing the last loaded replay' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /ALPHA/ })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('alert')).toContainText('No cached or generated market results are shown.');
   await expect(page.getByRole('button', { name: /ALPHA/ })).toHaveCount(0);

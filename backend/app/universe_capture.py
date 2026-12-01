@@ -19,6 +19,7 @@ from .loader import IST, parse_timestamp
 from .live_relative import INDEX_NAME, observed_market, unknown_market
 from .relative_moves import RETURN_BARS
 from .session_cutoff import check_collection, collection_deadline
+from .workspace_activity import worker_activity
 
 ACTIONS_URL = "https://www.nseindia.com/api/corporates-corporateActions"
 INDEX = INDEX_NAME
@@ -248,7 +249,10 @@ def run_universe(watch=False, sync_only=False):
         print(f"Run on a trading weekday at or after {earliest:%H:%M} IST. --sync-universe can run before the open.")
         return 0
     with collector_lock(DATABASE):
-        return collect_session(watch, sync_only, today, first)
+        if sync_only:
+            return collect_session(watch, sync_only, today, first)
+        with worker_activity(DATABASE, "charts", now) as phase:
+            return collect_session(watch, sync_only, today, first, phase=phase)
 
 
 def dated_cas_reference(day, tokens):
@@ -262,14 +266,18 @@ def dated_cas_reference(day, tokens):
             "ineligible_members": sorted(record["ineligible_members"].intersection(tokens))}
 
 
-def collect_session(watch, sync_only, today, first, *, auth=None):
+def collect_session(watch, sync_only, today, first, *, auth=None, phase=None):
     deadline = collection_deadline(today)
     if now() >= deadline:
         return 0
     if auth is None:
+        if phase:
+            phase("waiting", "Waiting for Kite sign-in.")
         auth = interactive_authorization()
     clock = now()
     if watch and not sync_only and clock < first:
+        if phase:
+            phase("waiting", "Signed in. Waiting for the first completed five-minute candle.", first)
         print("Signed in. Waiting for the first regular five-minute candle at 09:20 IST.", flush=True)
         while clock < first:
             time.sleep(min(60, (first - clock).total_seconds()))
@@ -278,6 +286,8 @@ def collect_session(watch, sync_only, today, first, *, auth=None):
         raise CheckError("The date changed after sign-in. Restart to obtain today's instrument list.")
     if clock >= deadline:
         return 0
+    if phase:
+        phase("running", "Checking today's stock-options roster.")
     tokens = load_watchlist(today.date(), auth, all_stocks=True)
     observed = now()
     if observed.date() != today.date():
@@ -301,6 +311,8 @@ def collect_session(watch, sync_only, today, first, *, auth=None):
     next_action_check = 0.0
     priors = {}
     while now() < deadline:
+        if phase:
+            phase("running", "Collecting completed candles and ranking stock charts.")
         if now().date() != today.date():
             raise CheckError("The trading date changed. Restart the collector for the new session.")
         if actions is None or time.monotonic() >= next_action_check:
@@ -330,5 +342,7 @@ def collect_session(watch, sync_only, today, first, *, auth=None):
         if not watch or cutoff.time() == closing:
             return 0
         next_round = min(deadline, cutoff + INTERVAL + timedelta(seconds=10))
+        if phase:
+            phase("between", "Latest chart scan published.", next_round if next_round < deadline else None)
         time.sleep(max(0, (next_round - now()).total_seconds()))
     return 0

@@ -66,7 +66,7 @@ function Pending({ error, retry }: { error: string; retry: () => void }) {
 
 function Comparison({ run }: { run: Run }) {
   const load = useCallback((signal: AbortSignal) => getScores(run, signal), [run]);
-  const state = useArchiveRequest(load);
+  const state = useArchiveRequest('Strategy comparison', load);
   if (!state.result) return <Pending {...state} />;
   const { levels, overreaction: relative } = state.result.summary;
   const paired = state.result.paired_summary;
@@ -167,7 +167,7 @@ function Comparison({ run }: { run: Run }) {
 }
 
 function ShortlistTests() {
-  const state = useArchiveRequest(getShortlistTests);
+  const state = useArchiveRequest('Shortlist studies', getShortlistTests);
   const [method, setMethod] = useState<Method>('levels');
   if (!state.result) return <Pending {...state} />;
   const { studies, missing } = state.result;
@@ -235,7 +235,7 @@ const trialExplanation: Record<TrialMethod, string> = {
 };
 
 function MethodResults() {
-  const request = useArchiveRequest(getMethodsTests);
+  const request = useArchiveRequest('Method studies', getMethodsTests);
   const [method, setMethod] = useState<TrialMethod>('matched');
   if (!request.result) return <Pending {...request} />;
   const { studies, missing } = request.result;
@@ -332,7 +332,7 @@ function LoadOutlierChart({ run, asOf, symbol }: { run: Run; asOf: string; symbo
     (signal: AbortSignal) => getOutlierChart(run, asOf, symbol, signal),
     [run, asOf, symbol],
   );
-  const state = useArchiveRequest(load);
+  const state = useArchiveRequest('Archived outlier chart', load);
   return state.result ? <PriceContext chart={state.result} /> : <Pending {...state} />;
 }
 function LargeMoves({
@@ -444,7 +444,7 @@ function LiveRelative({ panel = 'relative' }: { panel?: 'relative' | 'moves' }) 
   const pin = pinnedCapture();
   const reviewPin = pin !== null ? pinnedReview() : null;
   const load = useCallback((signal: AbortSignal) => getLiveMoves(signal, pin, reviewPin), [pin, reviewPin]);
-  const feed = useDeskFeed(load, pin === null);
+  const feed = useDeskFeed('Live moves and news', load, pin === null);
   const returnLink = <a href={panel === 'moves' ? '/desk#moves' : '/desk#strategies/relative/live'}>Return to live</a>;
   if (!feed.data)
     return (
@@ -458,9 +458,10 @@ function LiveRelative({ panel = 'relative' }: { panel?: 'relative' | 'moves' }) 
   const reviewedAt = candidates.find((row) => row.catalyst?.later_review)?.catalyst?.later_review?.as_of;
   return (
     <div className={styles.live}>
+      {feed.error && <p role="alert" className={desk.error}>{feed.error}</p>}
       <div className={styles.bar}>
         <strong>
-          {pin !== null
+          {feed.error ? 'Last loaded scan' : pin !== null
             ? 'Pinned capture'
             : {
                 waiting: 'Awaiting capture',
@@ -563,7 +564,7 @@ function Outcome({
   symbol: string;
 }) {
   const load = useCallback((signal: AbortSignal) => getOutcomes(run, asOf, signal), [run, asOf]);
-  const state = useArchiveRequest(load);
+  const state = useArchiveRequest('Strategy outcomes', load);
   if (!state.result) return <Pending {...state} />;
   const { window_start, window_end } = state.result;
   const result = state.result[method];
@@ -703,7 +704,7 @@ function ScanContents({ scan, method, run }: { scan: StrategyScan; method: Metho
 }
 function ScanAt({ asOf, run, method }: { asOf: string; run: Run; method: Method }) {
   const fetch = useCallback((signal: AbortSignal) => getStrategyScan(run, asOf, signal), [run, asOf]);
-  const state = useArchiveRequest(fetch);
+  const state = useArchiveRequest('Archived strategy scan', fetch);
   return state.result ? (
     <ScanContents scan={state.result} run={run} method={method} />
   ) : (
@@ -899,7 +900,7 @@ function SavedStudy({ data, view }: { data: Catalogue; view: View }) {
   );
 }
 function ArchivedStudies({ view }: { view: Exclude<View, 'paper'> }) {
-  const state = useArchiveRequest(getCatalogue);
+  const state = useArchiveRequest('Strategy catalogue', getCatalogue);
   return (
     <>
       {view === 'overall' && <><ShortlistTests /><MethodTrials /></>}

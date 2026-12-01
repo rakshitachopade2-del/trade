@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { captureLink, pinnedCapture, pinnedReview } from '../captureLink';
 import { number, safeSourceUrl, time } from '../format';
+import { trackActivity } from '../activity';
 import { changeLevel, getAlerts, getCharts, getEarnings, useDeskFeed } from '../workspaceData';
 import { CatalystReview } from './CatalystReview';
 import type { Charts, Draft, Earnings, LiveCandidate } from '../workspaceData';
@@ -98,19 +99,22 @@ function LaunchScanner() {
     setResult('');
     setError('');
     try {
-      const res = await fetch('/api/workspace/start-scanner', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}',
+      const message = await trackActivity('Scanner launch', async () => {
+        const res = await fetch('/api/workspace/start-scanner', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        const payload = await res.json().catch(() => null);
+        if (!res.ok || typeof payload?.message !== 'string')
+          throw new Error(
+            typeof payload?.detail === 'string'
+              ? payload.detail
+              : 'Unable to open Terminal. Use the collector command below.',
+          );
+        return payload.message;
       });
-      const payload = await res.json().catch(() => null);
-      if (!res.ok || typeof payload?.message !== 'string')
-        throw new Error(
-          typeof payload?.detail === 'string'
-            ? payload.detail
-            : 'Unable to open Terminal. Use the collector command below.',
-        );
-      setResult(payload.message);
+      setResult(message);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Unable to open Terminal.');
     } finally {
@@ -266,7 +270,7 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
   const pin = pinnedCapture();
   const reviewPin = pin !== null ? pinnedReview() : null;
   const load = useCallback((signal: AbortSignal) => getCharts(signal, pin, reviewPin), [pin, reviewPin]);
-  const feed = useDeskFeed(load, pin === null);
+  const feed = useDeskFeed('Chart shortlist', load, pin === null);
   const [selection, setSelection] = useState('');
   const d = feed.data;
   const afterCutoff = time(new Date().toISOString()) >= '15:30';
@@ -286,6 +290,7 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
       )}
       {reviewPin !== null ? <p>Evidence cutoff {time(reviewPin, true)} IST</p> :
         reviewedAt && d?.as_of && <p><a href={captureLink(d.as_of, 'charts', reviewedAt)}>Link to this review</a></p>}
+      {d && feed.error && <p role="alert" className={styles.error}>{feed.error}</p>}
       {!d ? (
         <LoadState error={feed.error} />
       ) : (
@@ -293,8 +298,8 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
           <div className={styles.strip}>
             <div>
               <Status
-                text={pin !== null ? 'Pinned capture' : chartState[afterCutoff && d.state === 'waiting' ? 'closed' : d.state]}
-                good={pin === null && d.state === 'current'}
+                text={feed.error ? 'Last loaded scan' : pin !== null ? 'Pinned capture' : chartState[afterCutoff && d.state === 'waiting' ? 'closed' : d.state]}
+                good={!feed.error && pin === null && d.state === 'current'}
               />
               {d.bar_end && <span className={styles.meta}>Candle cutoff {stamp(d.bar_end)}</span>}
             </div>
@@ -429,19 +434,20 @@ function ExchangeCalendarCheck({ check, confirmedCount }: {
 }
 
 function EarningsPanel() {
-  const feed = useDeskFeed(getEarnings);
+  const feed = useDeskFeed('Quarterly brief', getEarnings);
   const d = feed.data;
   const dates = [...new Set(d?.events.map((e) => e.event_date))].sort();
   return (
     <section aria-label="Quarterly results">
       <SectionTitle title="Quarterly results brief" refreshLabel="Reload saved brief" {...feed} />
+      {d && feed.error && <p role="alert" className={styles.error}>{feed.error}</p>}
       {!d ? (
         <LoadState error={feed.error} />
       ) : (
         <>
           <div className={styles.strip}>
             <div>
-              <Status text={briefState[d.status].label} good={d.status === 'ready'} />
+              <Status text={feed.error ? 'Last loaded brief' : briefState[d.status].label} good={!feed.error && d.status === 'ready'} />
               <span className={styles.meta}>
                 Window {date(d.window_start)} – {date(d.window_end)}
               </span>
@@ -549,7 +555,7 @@ function AlertsPanel({ feed, draft }: { feed: AlertFeed; draft: Draft | null }) 
     setNotice('');
     setError('');
     try {
-      await changeLevel(payload);
+      await trackActivity(typeof payload === 'number' ? 'Watch level removal' : 'Watch level save', () => changeLevel(payload));
       if (typeof payload !== 'number') {
         setSymbol('');
         setPrice('');
@@ -579,6 +585,7 @@ function AlertsPanel({ feed, draft }: { feed: AlertFeed; draft: Draft | null }) 
   return (
     <section aria-label="Watch levels and alerts">
       <SectionTitle title="Watch levels & alerts" {...feed} />
+      {d && feed.error && <p role="alert" className={styles.error}>{feed.error}</p>}
       {!d ? (
         <LoadState error={feed.error} />
       ) : (
@@ -719,7 +726,8 @@ function AlertsPanel({ feed, draft }: { feed: AlertFeed; draft: Draft | null }) 
 export default function ResearchDesk() {
   const [panel, setPanel] = useState<Panel>(fromHash);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const feed = useDeskFeed(getAlerts);
+  // Off-tab alert checks still deliver notifications; the activity strip describes the visible view.
+  const feed = useDeskFeed(panel === 'alerts' ? 'Watch levels and alerts' : null, getAlerts);
   const [seen, setSeen] = useState<number | null>(null);
   const [notification, setNotification] = useState('');
   useEffect(() => {

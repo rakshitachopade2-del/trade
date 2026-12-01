@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useLocalRequest } from './useLocalRequest';
 import { captureQuery } from './captureLink';
 import { validCatalyst, type CatalystRow } from './catalystData';
 import type { Candle } from './historyData';
@@ -291,43 +291,6 @@ export async function changeLevel(level: Draft | number) {
   }
 }
 
-/** Poll local observations. A failed refresh clears results so an old feed never appears current. */
-export function useDeskFeed<T>(load: (signal: AbortSignal) => Promise<T>, poll = true) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(true);
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    const get = async () => {
-      setBusy(true);
-      try {
-        const result = await load(controller.signal);
-        if (!controller.signal.aborted) {
-          setData(result);
-          setError('');
-        }
-      } catch (e: unknown) {
-        if (!controller.signal.aborted) {
-          setData(null);
-          setError(e instanceof Error ? e.message : 'Unable to reach the local API.');
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setBusy(false);
-          if (poll) timer = setTimeout(get, 30_000);
-        }
-      }
-    };
-    void get();
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [load, revision, poll]);
-  const refresh = useCallback(() => {
-    setRevision((n) => n + 1);
-  }, []);
-  return { data, error, busy, refresh };
+export function useDeskFeed<T>(label: string | null, load: (signal: AbortSignal) => Promise<T>, poll = true) {
+  return useLocalRequest(label, load, poll);
 }

@@ -20,6 +20,7 @@ from . import nse_earnings as nse
 from .earnings_calendar import brief_window
 from .loader import IST
 from .session_cutoff import check_collection, collection_deadline, run_collection_cli
+from .workspace_activity import worker_activity
 
 BRIEF_DB = Path(__file__).resolve().parents[2] / "private-data" / "earnings" / "brief.sqlite3"
 RULE_VERSION = "nse-quarterly-brief-v2"
@@ -114,6 +115,12 @@ def collect(path=None, clock=now_ist, fetch=nse.read_url):
     started = clock().astimezone(IST)
     deadline = collection_deadline(started)
     check_collection(deadline, started)
+    with worker_activity(path, "earnings", clock) as phase:
+        phase("running", "Checking the exchange calendar and quarterly filings.")
+        return _collect_started(path, clock, fetch, started, deadline)
+
+
+def _collect_started(path, clock, fetch, started, deadline):
     snapshot = base(started)
     sources, fresh, report_updates = snapshot["sources"], [], {}
     uncertain, archived = set(), set()

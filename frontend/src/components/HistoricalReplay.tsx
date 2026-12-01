@@ -32,7 +32,7 @@ function Outcome({ data }: { data: Reveal }) {
 
 function Revealed({ scan, setup }: { scan: Scan; setup: Setup }) {
   const load = useCallback((signal: AbortSignal) => getReveal(scan.cohort, scan.as_of, setup.symbol, signal), [scan.cohort, scan.as_of, setup.symbol]);
-  const state = useArchiveRequest(load);
+  const state = useArchiveRequest('Historical chart outcome', load);
   return <>
     <ArchiveChart setup={setup} bars={scan.charts[setup.symbol]} future={state.result?.future_bars}/>
     {state.result ? <Outcome data={state.result}/> : <Pending {...state} label="Loading subsequent candles"/>}
@@ -94,7 +94,7 @@ function Research({ scan }: { scan: Scan }) {
 
 function ScanAt({ cohort, asOf }: { cohort: Cohort; asOf: string }) {
   const load = useCallback((signal: AbortSignal) => getScan(cohort, asOf, signal), [cohort, asOf]);
-  const state = useArchiveRequest(load);
+  const state = useArchiveRequest('Historical scan', load);
   return state.result ? <Research scan={state.result}/> : <Pending {...state} label="Loading scan"/>;
 }
 
@@ -129,7 +129,7 @@ function Session({ archive }: { archive: Archive }) {
 
 function Period({ cohort }: { cohort: Cohort }) {
   const load = useCallback((signal: AbortSignal) => getArchive(cohort, signal), [cohort]);
-  const state = useArchiveRequest(load);
+  const state = useArchiveRequest('Historical archive', load);
   return state.result ? <Session archive={state.result}/> : <Pending {...state} label="Opening the local archive"/>;
 }
 

@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .workspace_alerts import router as alerts_router
 from .workspace_tools import router as tools_router
+from .workspace_activity import router as activity_router
 from .live_scanner import router as charts_router
 from .exchange_brief import router as earnings_router
 from .earnings_reaction_store import router as reactions_router
@@ -33,7 +34,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Trade research desk", version="0.1.0", lifespan=lifespan)
-for router in (history_router, alerts_router, tools_router, charts_router, earnings_router, strategies_router, reactions_router, paper_router):
+for router in (history_router, alerts_router, tools_router, charts_router, earnings_router, strategies_router, reactions_router, paper_router, activity_router):
     app.include_router(router)
 
 

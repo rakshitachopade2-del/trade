@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import ActivityBar from './components/ActivityBar';
 import HistoricalReplay from './components/HistoricalReplay';
 import './index.css';
 import ResearchDesk from './components/ResearchDesk';
@@ -10,6 +11,7 @@ const Page = path === '/desk' ? ResearchDesk : path === '/history' ? HistoricalR
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
+    <ActivityBar liveDesk={path === '/desk'} />
     <Page />
   </React.StrictMode>,
 );

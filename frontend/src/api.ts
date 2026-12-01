@@ -6,7 +6,7 @@ async function getJson(path: string, signal: AbortSignal): Promise<unknown> {
     throw new Error(`Research API returned HTTP ${response.status}. Check that the local API is running, then retry.`);
   }
   try { return await response.json(); }
-  catch { throw new Error('The research API returned an unreadable response. No results have been displayed.'); }
+  catch { throw new Error('The research API returned an unreadable response.'); }
 }
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -65,18 +65,18 @@ export async function getReplay(asOf: string, signal: AbortSignal): Promise<Repl
   if (!object(result) || result.mode !== 'synthetic_demo' || !timestamp(result.as_of)
     || Date.parse(result.as_of) !== Date.parse(asOf) || typeof result.rule_version !== 'string'
     || typeof result.source !== 'string' || !object(result.summary) || !Array.isArray(result.candidates)) {
-    throw new Error('The API response does not match the selected synthetic replay. No results have been displayed.');
+    throw new Error('The API response does not match the selected synthetic replay.');
   }
   const summary = result.summary;
   if (!['total', 'qualified', 'watching', 'blocked'].every((key) => typeof summary[key] === 'number' && Number.isInteger(summary[key]) && (summary[key] as number) >= 0)
     || !result.candidates.every((candidate) => validCandidate(candidate, asOf))) {
-    throw new Error('The API returned incomplete or invalid research data. No results have been displayed.');
+    throw new Error('The API returned incomplete or invalid research data.');
   }
   const candidates = result.candidates as Record<string, unknown>[];
   if (new Set(candidates.map((candidate) => candidate.symbol)).size !== candidates.length
     || summary.total !== candidates.length
     || !['qualified', 'watching', 'blocked'].every((state) => summary[state] === candidates.filter((candidate) => candidate.state === state).length)) {
-    throw new Error('The API returned inconsistent research counts. No results have been displayed.');
+    throw new Error('The API returned inconsistent research counts.');
   }
   return result as unknown as Replay;
 }

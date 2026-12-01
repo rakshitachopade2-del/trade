@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLocalRequest } from './useLocalRequest';
 
 export type Cohort = 'november' | 'october';
 export interface Archive {
@@ -120,18 +120,7 @@ export async function getReveal(cohort: Cohort, asOf: string, symbol: string, si
   return v as unknown as Reveal;
 }
 
-export function useArchiveRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
-  const [result, setResult] = useState<T | null>(null);
-  const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    load(controller.signal).then((value) => {
-      if (!controller.signal.aborted) setResult(value);
-    }).catch((failure: unknown) => {
-      if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Unable to reach the research API.');
-    });
-    return () => controller.abort();
-  }, [load, attempt]);
-  return { result, error, retry: () => { setError(''); setResult(null); setAttempt(n => n + 1); } };
+export function useArchiveRequest<T>(label: string, load: (signal: AbortSignal) => Promise<T>) {
+  const { data: result, error, busy, refresh: retry } = useLocalRequest(label, load);
+  return { result, error, busy, retry };
 }
