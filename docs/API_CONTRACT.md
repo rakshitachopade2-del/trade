@@ -110,3 +110,7 @@ Each new catalyst response includes a nullable `stock_return_pct` for the underl
 ## Local paper tests
 
 `GET /api/research/paper-tests` reads the local paper ledger. The response includes `protocol_version`, `started_at`, evaluation `as_of` and separate `prospective` and `retrospective` cohorts. Each cohort reports observation dates, session count, original signal count and scored, pending, missing or ineligible counts. Method and original-news breakdowns include matured opportunities, active paper positions, gross-positive and cost-positive counts, and mean gross, 5 bp and 10 bp net returns in percent. Flat opportunities incur zero cost. An empty cohort returns zero counts and null means. Missing trial storage returns an empty report, and unreadable storage returns 503. [Protocol and source definitions](../strategies/PAPER_TESTS.md)
+
+## Freshness block
+
+Live reads of `/api/workspace/charts`, `/relative-moves`, `/earnings`, `/alerts` and `/api/research/paper-tests` include `freshness`: `state` (`fresh`, `updating`, `stale`, `failed`, `market_closed`, `not_started`), `data_cutoff`, `analysis_started`, `analysis_finished`, `next_expected` (offset-aware or null), `coverage` (`{done, total}` priced stocks or null), `reason` (null when fresh) and `rule_version`. A pinned `as_of` capture returns `freshness: null`. Rules live in `backend/app/freshness.py` and use the NSE trading-holiday circular for the year.

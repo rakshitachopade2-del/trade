@@ -1,6 +1,25 @@
 # Project status
 
-Updated: 1 December 2026 (IST).
+Updated: 4 December 2026 (IST).
+
+## Phase 2: one freshness standard on every live tab (4 December)
+
+`backend/app/freshness.py` (`freshness-v1`) adds the same `freshness` block to `/api/workspace/charts`, `/relative-moves`, `/earnings`, `/alerts` and `/api/research/paper-tests`. It holds `state`, `data_cutoff`, `analysis_started`, `analysis_finished`, `next_expected`, `coverage` and `reason`. The block is built from data already stored and the existing worker markers, so it makes no exchange, broker or model requests. A pinned `as_of` capture returns `freshness: null`.
+
+- **States.** Intraday tabs (chart shortlist, live moves, paper tests) become stale more than 12 minutes after the data cutoff and fail when the worker reports `error` or fewer than 80% of stocks were priced. Priced means any status except `cycle_deadline`, `price_request_failed` and `missing_current_bars`, so the indicator warm-up does not count as a failure. Alerts follow the scanner and say "Scanner alerts paused" when it is failed, stale or not started. The quarterly brief becomes stale after 07:30 if today's 06:00 run has not completed, and fails when every source failed.
+- **Calendar.** Trading days come from the NSE 2026 holiday circular (NSE/CMTR/71775), read from the locally cached PDF (SHA-256 `aa97e0af…dcacb`). It confirms that 10 Nov (Diwali-Balipratipada) and 24 Nov (Guru Nanak Jayanti) were trading holidays. The next holiday is 25 Dec. No 2027 list is loaded, so for 2027 weekdays are assumed to be trading days and the reason says so.
+- **UI.** The new `Freshness` component (with its own CSS module) sits at the top of each live tab. It shows "Based on data up to HH:MM", the analysis time, the next update and an "x min old" counter that refreshes every 30 s. Intraday tabs turn amber on the client when the stale threshold passes between polls. While a new run is in progress, the previous results stay visible under "Updating… (started HH:MM). Showing results from HH:MM." Strategy research (except Paper tests) and Historical replay show "Historical study · frozen dataset". On those views the activity bar stops showing the live chart-scan status. A chart scan with under 80% coverage reads "Scan failed: N of T stocks priced at HH:MM", never "No stocks could be screened".
+- **Commands run.**
+  - `.venv/bin/python -m unittest discover -s backend/tests -q`: **267 passed** (17 new in `test_freshness.py`, built on the 1 Dec and 3 Dec records).
+  - `npm --prefix frontend test`: **68 passed** (14 new).
+  - `npm --prefix frontend run build`: passed.
+- **Browser check.** A Playwright script in Chrome loaded every desk tab, Paper tests, Strategy research and `/history` at 320, 390 and 1440 px. It ran against a separate server on port 8765 reading the real private data. All 21 combinations showed the freshness block or the frozen note, with no console errors and no horizontal overflow. The live tabs showed "Not started" with the 1 Dec 15:10 scan at 0 of 218 priced. The quarterly brief was "Current".
+- **Not run.** The Playwright replay suite (`npm --prefix frontend run test:browser`) needs port 8000, which the owner's running desk server held, and the server was left running. That server still runs the pre-change code until it is restarted.
+- **Environment.** `.venv` and `frontend/node_modules` were deleted for a repository archive and rebuilt with Homebrew Python 3.14.6 and Node 25.9.0. Node 25 is outside `package.json` engines, but `npm ci` succeeded. Starlette's `httpx` deprecation warning remains. The launchd quarterly brief runs `.venv/bin/python`, so it could not have run while `.venv` was missing. Its saved run today is at 09:42:53.
+- **Still open from Phase 1.**
+  - The 1 Dec afternoon failure happened because the Mac slept with the lid closed. The `pmset` sleep/wake log matches every failed scan timestamp to within a second.
+  - Catch-up to the latest bar, retries within a cycle, the RSS-note change, the 06:00 retries and the missing-observation reasons for paper tests are not done yet.
+
 
 ## Visible refresh and collection status on 1 December
 
