@@ -30,7 +30,7 @@ it('keeps the last collector observation if a later check fails and recovers ind
   const now = '2026-12-01T09:40:05+05:30';
   const job = { state: 'running', message: 'Checking stock charts', started_at: now, last_published_at: null, next_at: null };
   const snapshot = { as_of: now, jobs: { charts: job, earnings: { ...job, state: 'partial' },
-    news: { ...job, source_as_of: now }, paper: { ...job, source_as_of: null } } };
+    news: { ...job, source_as_of: now }, paper: { ...job, source_as_of: null }, ideas: job } };
   let hidden = false;
   const visibility = vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
   const fetch = vi.fn()

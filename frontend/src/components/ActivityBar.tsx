@@ -63,6 +63,7 @@ function preferredJob() {
   const [panel, method] = window.location.hash.split('/');
   if (panel === '#earnings') return 'earnings';
   if (panel === '#moves') return 'news';
+  if (panel === '#ideas') return 'ideas';
   if (panel === '#strategies') return method === 'paper' ? 'paper' : null;  // Frozen studies have no live job.
   return 'charts';
 }

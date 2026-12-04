@@ -12,6 +12,7 @@ import Freshness from './Freshness';
 import PlanExplanation from './PlanExplanation';
 import StrategyResearch, { MovesAndNews } from './StrategyResearch';
 import TimeframeEvidence from './TimeframeEvidence';
+import TradeIdeas from './TradeIdeas';
 import styles from './ResearchDesk.module.css';
 
 const panels = [
@@ -20,6 +21,7 @@ const panels = [
   { id: 'strategies', label: 'Strategy research' },
   { id: 'earnings', label: 'Quarterly results' },
   { id: 'alerts', label: 'Watch levels & alerts' },
+  { id: 'ideas', label: 'Trade ideas' },
 ] as const;
 type Panel = (typeof panels)[number]['id'];
 const fromHash = (): Panel => panels.find((p) => '#' + p.id === window.location.hash.split('/')[0])?.id ?? 'charts';
@@ -847,6 +849,8 @@ export default function ResearchDesk() {
           <StrategyResearch />
         ) : panel === 'earnings' ? (
           <EarningsPanel />
+        ) : panel === 'ideas' ? (
+          <TradeIdeas />
         ) : (
           <AlertsPanel feed={feed} draft={draft} />
         )}

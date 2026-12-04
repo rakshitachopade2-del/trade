@@ -1,0 +1,60 @@
+.tab { display: grid; gap: 18px; margin-top: 22px; }
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.head h2 { margin: 0 0 6px; font-size: 1.35rem; font-weight: 550; }
+.muted { color: var(--muted); margin: 0; line-height: 1.5; }
+.ai { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.switch {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 14px 6px 8px; cursor: pointer;
+  border: 1px solid #42606a; border-radius: 999px; background: #14232b; color: #e6edf2;
+}
+.knob { width: 34px; height: 20px; border-radius: 999px; background: #34444f; position: relative; flex: none; }
+.knob::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #c7d3da; transition: left .15s; }
+.switch[aria-checked=true] .knob { background: #2f7a5c; }
+.switch[aria-checked=true] .knob::after { left: 17px; background: #eafff4; }
+.engine { color: var(--muted); }
+.today { margin: 0; color: #d6e1e8; font-variant-numeric: tabular-nums; }
+.error { margin: 0; padding: 10px 12px; border: 1px solid #8a5a4f; border-radius: 6px; background: #2a1d1c; color: #f2d2ca; }
+.empty { margin: 0; padding: 18px; border: 1px dashed var(--line); border-radius: 8px; color: #d6e1e8; background: var(--panel); }
+.score { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 12px 14px; }
+.score dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 10px 16px; margin: 0; }
+.score dt { color: var(--muted); font-size: .8rem; }
+.score dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+.warning { margin: 10px 0 0; color: #f0cf9a; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 34rem), 1fr)); gap: 14px; }
+.card { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.cardHead { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.cardHead h3 { margin: 0; font-size: 1.15rem; }
+.long, .short, .watchTag { font-size: .78rem; font-weight: 600; border-radius: 4px; padding: 3px 8px; }
+.long { background: #153d2d; color: #b6f3d6; border: 1px solid #2f7a5c; }
+.short { background: #43201f; color: #ffd0c8; border: 1px solid #93514a; }
+.watchTag { background: #3a3020; color: #f6dca9; border: 1px solid #806a3f; }
+.setup, .confidence { color: var(--muted); }
+.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 10px 14px; margin: 0; }
+.levels dt { color: var(--muted); font-size: .8rem; }
+.levels dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.levels small { display: block; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 12px; }
+.reasons h4, .details h4 { margin: 0 0 4px; font-size: .85rem; color: #c9d6de; }
+.reasons ul, .details ul, .watch ul { margin: 0; padding-left: 18px; line-height: 1.5; }
+.note { margin: 0; color: #d9c9a6; line-height: 1.5; }
+.details summary, .watch summary { cursor: pointer; color: #b9eacd; min-height: 32px; display: flex; align-items: center; }
+.details p { color: var(--muted); margin: 6px 0 0; }
+.links { display: flex; flex-wrap: wrap; gap: 8px 16px; padding-top: 10px; border-top: 1px solid var(--line); }
+.links a { color: #a9e3c8; overflow-wrap: anywhere; }
+.links span { color: var(--muted); }
+.chart { margin-left: auto; }
+.watch { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; background: var(--panel); }
+.watch ul { padding-top: 6px; }
+.watch li { margin-bottom: 6px; }
+.watch li span { color: var(--muted); margin-right: 4px; }
+.watch p { color: var(--muted); }
+.ledger h3 { margin: 6px 0 10px; font-size: 1.05rem; }
+.tableWrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+.ledger table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ledger th, .ledger td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ledger thead th { color: var(--muted); font-weight: 500; font-size: .8rem; }
+@media (max-width: 640px) {
+  .card { padding: 12px; }
+  .chart { margin-left: 0; }
+  .score dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

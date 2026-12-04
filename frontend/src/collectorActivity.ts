@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const jobs = { charts: 'Chart scan', earnings: 'Quarterly brief', news: 'News & filings', paper: 'Paper tests' } as const;
+const jobs = { charts: 'Chart scan', earnings: 'Quarterly brief', news: 'News & filings', paper: 'Paper tests', ideas: 'Trade ideas' } as const;
 const states = ['waiting', 'running', 'complete', 'partial', 'error', 'interrupted', 'stale', 'unknown'] as const;
 type JobState = typeof states[number];
 
