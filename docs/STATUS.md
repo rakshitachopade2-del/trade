@@ -36,6 +36,7 @@ The new package `backend/app/ideas/` stays isolated. It reads the chart scan, th
 - **Commands run.**
   - `.venv/bin/python -m unittest discover -s backend/tests -q`: **318 passed**, of which 51 are new across the six `test_ideas_*.py` files, on synthetic data labelled fictional.
   - `.venv/bin/python -W error::ResourceWarning -m unittest backend.tests.test_ideas_worker`: passed.
+  - `npm --prefix frontend test`: 68 passed, unchanged by this backend-only phase.
 - **Dry run on real data.** One code-only cycle at 1 Dec 12:07 IST, run against the saved 12:05 full scan with a scratch store, no engine and the ban list marked unknown. It returned status `ok` and 0 candidates. Six stocks were considered and excluded: five setup C levels had an unknown daily trend, and one setup A outlier had an unknown daily ATR.
 - **Not done in this phase:** the real engine, the consent switch route, the ideas tab and the live trial (Phases 3b to 5).
 
