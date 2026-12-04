@@ -19,6 +19,7 @@ function AiSwitch({ data, onChange }: { data: IdeasToday; onChange: () => void }
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   async function toggle() {
+    if (saving) return;  // Stay enabled while saving: a disabled button drops keyboard focus.
     setSaving(true);
     setError('');
     try {
@@ -33,7 +34,7 @@ function AiSwitch({ data, onChange }: { data: IdeasToday; onChange: () => void }
   const engine = (engines[data.engine] ?? data.engine) + ' · ' + (data.model ?? 'default model');
   return (
     <div className={styles.ai}>
-      <button type="button" role="switch" aria-checked={data.ai_enabled} disabled={saving} onClick={() => void toggle()}
+      <button type="button" role="switch" aria-checked={data.ai_enabled} aria-busy={saving} onClick={() => void toggle()}
               className={styles.switch}>
         <span aria-hidden="true" className={styles.knob} />AI analysis {data.ai_enabled ? 'on' : 'off'}
       </button>

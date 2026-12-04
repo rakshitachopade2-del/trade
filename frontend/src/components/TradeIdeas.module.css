@@ -1,4 +1,4 @@
-.tab { display: grid; gap: 18px; margin-top: 22px; }
+.tab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 22px; }
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .head h2 { margin: 0 0 6px; font-size: 1.35rem; font-weight: 550; }
 .muted { color: var(--muted); margin: 0; line-height: 1.5; }

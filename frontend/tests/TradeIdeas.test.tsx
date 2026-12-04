@@ -70,8 +70,11 @@ it.each([
 it('switches AI on and reads the tab again', async () => {
   const fetchMock = serve(today({ ai_enabled: false }));
   render(<TradeIdeas />);
-  fireEvent.click(await screen.findByRole('switch', { name: 'AI analysis off' }));
+  const toggle = await screen.findByRole('switch', { name: 'AI analysis off' });
+  toggle.focus();
+  fireEvent.click(toggle);
   await waitFor(() => expect(fetchMock.mock.calls.filter(([u]) => u === '/api/ideas').length).toBe(2));
+  expect(screen.getByRole('switch')).toHaveFocus();  // Focus survives the save for a second key press.
   const post = fetchMock.mock.calls.find(([u]) => u === '/api/ideas/settings')!;
   expect(JSON.parse(String(post[1]?.body))).toEqual({ ai_enabled: true });
 });
