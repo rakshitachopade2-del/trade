@@ -14,6 +14,7 @@ from .kite_capture_data import CASH_FEED, DATABASE, ELIGIBILITY_SOURCE, INTERVAL
 from .loader import IST, parse_timestamp
 from .live_relative import add_filing_context, relative_snapshot, relative_view
 from .exchange_brief import read_brief
+from .freshness import chart_freshness
 
 
 RULE = "cash-level-review-live-v2"
@@ -269,11 +270,15 @@ def charts(as_of: str | None = None, later_review: bool = False, review_at: str 
         raise HTTPException(422, detail=str(exc)) from None
     try:
         scan = latest_scan(DATABASE, through)
-        return review_scan(scan, review_at=review)
+        result = review_scan(scan, review_at=review)
+        # Freshness describes the live view only. A pinned capture is a historical record.
+        result["freshness"] = chart_freshness(result, now) if as_of is None else None
+        return result
     except (sqlite3.Error, ValueError, OSError):
         raise HTTPException(503, detail="The local chart capture database is unavailable.") from None
 
 
 @router.get("/relative-moves")
 def relative_moves(as_of: str | None = None, later_review: bool = False, review_at: str | None = None):
-    return relative_view(charts(as_of, later_review, review_at))
+    scan = charts(as_of, later_review, review_at)
+    return {**relative_view(scan), "freshness": scan["freshness"]}

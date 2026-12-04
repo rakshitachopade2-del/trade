@@ -211,8 +211,11 @@ def report(path=LEDGER):
 
 @router.get("/api/research/paper-tests")
 def paper_tests():
+    from .freshness import paper_freshness
+
     try:
-        return report()
+        result = report()
+        return {**result, "freshness": paper_freshness(result, datetime.now(IST))}
     except (sqlite3.Error, OSError, KeyError, ValueError):
         raise HTTPException(503, detail="The local paper test ledger could not be read.") from None
 

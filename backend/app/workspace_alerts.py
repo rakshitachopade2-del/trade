@@ -83,8 +83,21 @@ def alerts():
         levels = db.execute("SELECT id, symbol, price, direction, created_at FROM watch_levels ORDER BY id DESC")
         events = db.execute("""SELECT id, symbol, price, level, direction, origin, observed_at, bar_end, rule_version
                                FROM watch_events ORDER BY id DESC LIMIT 100""")
-        return {"levels": [dict(row) for row in levels], "events": [{**dict(row), "source": CASH_FEED} for row in events],
-                "rule_version": VERSION}
+        result = {"levels": [dict(row) for row in levels], "events": [{**dict(row), "source": CASH_FEED} for row in events],
+                  "rule_version": VERSION}
+    return {**result, "freshness": scanner_alert_freshness()}
+
+
+def scanner_alert_freshness():
+    # Alerts need fresh scanner prices, so they share the scanner's freshness.
+    from .freshness import chart_freshness, paused_alerts
+    from .live_scanner import latest_scan
+
+    now = datetime.now(IST)
+    try:
+        return paused_alerts(chart_freshness(latest_scan(DATABASE, now), now))
+    except (sqlite3.Error, OSError, ValueError):
+        return None
 
 
 @router.post("/levels", dependencies=[Depends(local_write)])

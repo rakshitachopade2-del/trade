@@ -319,7 +319,11 @@ def read_brief(path=None, now=None):
 
 @router.get("/api/workspace/earnings")
 def workspace_earnings():
-    return read_brief()
+    from .freshness import brief_freshness
+
+    now = now_ist()
+    brief = read_brief(now=now)
+    return {**brief, "freshness": brief_freshness(brief, now)}
 
 
 def collect_and_report():
