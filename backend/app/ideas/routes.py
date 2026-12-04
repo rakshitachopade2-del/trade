@@ -4,9 +4,11 @@ import json
 import sqlite3
 from datetime import datetime
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, StrictBool
 
 from ..loader import IST
+from ..workspace_alerts import local_write
 from . import agent, ledger
 
 router = APIRouter(prefix="/api/ideas")
@@ -70,3 +72,18 @@ def ideas_ledger(limit: int = 100):
                     "scorecard": scorecard(db)}
     except (sqlite3.Error, OSError, ValueError):
         raise HTTPException(503, detail="The local ideas store could not be read.") from None
+
+
+class AiSetting(BaseModel):
+    ai_enabled: StrictBool
+
+
+@router.post("/settings", dependencies=[Depends(local_write)])
+def ideas_settings(body: AiSetting):
+    """The owner's consent for background AI analysis. Off until switched on here."""
+    try:
+        with ledger.connect() as db:
+            ledger.set_ai_enabled(db, body.ai_enabled, datetime.now(IST))
+            return {"ai_enabled": ledger.ai_enabled(db)}
+    except (sqlite3.Error, OSError):
+        raise HTTPException(503, detail="The local ideas store could not be saved.") from None

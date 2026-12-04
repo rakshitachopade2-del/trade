@@ -1,5 +1,8 @@
 import json
+import os
+import subprocess
 import unittest
+from unittest.mock import patch
 
 from backend.app.ideas import agent
 from backend.tests.ideas_fixtures import at
@@ -80,6 +83,63 @@ class AnalyseTest(unittest.TestCase):
         result = agent.analyse(pack(), engine, {"peers": lambda symbol: {}}, clock=FakeClock(step=100))
         self.assertEqual(result["status"], "analysis_failed")
         self.assertIn("3 minutes", result["error"])
+
+
+class Done:
+    def __init__(self, stdout):
+        self.stdout = stdout
+
+
+class FakeRun:
+    """Stands in for subprocess.run: records the command and replies with a Claude Code JSON envelope."""
+
+    def __init__(self, *replies):
+        self.replies, self.calls = list(replies), []
+
+    def __call__(self, cmd, **kwargs):
+        self.calls.append((cmd, kwargs))
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return Done(reply if isinstance(reply, str) else json.dumps(reply))
+
+
+def envelope(answer, is_error=False):
+    return {"type": "result", "is_error": is_error, "result": answer if isinstance(answer, str) else json.dumps(answer)}
+
+
+class ClaudeCodeEngineTest(unittest.TestCase):
+    def engine(self, *replies):
+        run = FakeRun(*replies)
+        return agent.ClaudeCodeEngine(binary="/usr/bin/claude-test", run=run), run
+
+    def test_command_has_no_tools_mcp_settings_or_api_key(self):
+        engine, run = self.engine(envelope("```json\n" + json.dumps(idea()) + "\n```"))
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "secret", "USER": "me"}):
+            result = agent.analyse(pack(), engine, clock=FakeClock())
+        self.assertEqual(result["status"], "ok")  # Code fences are stripped.
+        cmd, kwargs = run.calls[0]
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "")
+        self.assertEqual(cmd[cmd.index("--mcp-config") + 1], '{"mcpServers":{}}')
+        self.assertEqual(cmd[cmd.index("--max-turns") + 1], "1")
+        self.assertIn("--strict-mcp-config", cmd)
+        self.assertNotIn("--dangerously-skip-permissions", cmd)
+        self.assertNotIn("ANTHROPIC_API_KEY", kwargs["env"])
+        self.assertEqual(kwargs["env"]["USER"], "me")
+        self.assertEqual(json.loads(kwargs["input"])["evidence"]["symbol"], "AAA")
+
+    def test_engine_errors_are_retried_once_then_fail(self):
+        engine, run = self.engine(envelope("Not logged in", is_error=True), envelope(idea()))
+        self.assertEqual(agent.analyse(pack(), engine, clock=FakeClock())["status"], "ok")
+        engine, run = self.engine(subprocess.TimeoutExpired("claude", 1), "not json")
+        result = agent.analyse(pack(), engine, clock=FakeClock())
+        self.assertEqual((result["status"], len(run.calls)), ("analysis_failed", 2))
+        self.assertIn("no JSON result", result["error"])
+
+    def test_engine_is_chosen_by_name(self):
+        self.assertIsInstance(agent.make_engine("claude-code"), agent.ClaudeCodeEngine)
+        with self.assertRaisesRegex(ValueError, "Unknown engine"):
+            agent.make_engine("codex")
 
 
 class HardRuleTest(unittest.TestCase):

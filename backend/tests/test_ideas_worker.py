@@ -99,6 +99,16 @@ class WorkerTest(unittest.TestCase):
         self.assertEqual((body["ai_enabled"], body["ideas"]), (False, []))
         self.assertFalse(self.store.with_name("absent.sqlite3").exists())
 
+    def test_ai_consent_is_off_until_switched_on_locally(self):
+        with patch.object(ledger, "STORE", self.store):
+            client = TestClient(app, base_url="http://127.0.0.1")
+            self.assertEqual(client.post("/api/ideas/settings", json={"ai_enabled": "yes"}).status_code, 422)
+            self.assertFalse(client.get("/api/ideas").json()["ai_enabled"])
+            self.assertEqual(client.post("/api/ideas/settings", json={"ai_enabled": True}).json(), {"ai_enabled": True})
+            self.assertTrue(client.get("/api/ideas").json()["ai_enabled"])
+            remote = TestClient(app, base_url="http://desk.example")
+            self.assertEqual(remote.post("/api/ideas/settings", json={"ai_enabled": False}).status_code, 403)
+
     def test_other_stores_are_opened_read_only(self):
         other = self.store.with_name("candles.sqlite")
         with closing(sqlite3.connect(other)) as db:

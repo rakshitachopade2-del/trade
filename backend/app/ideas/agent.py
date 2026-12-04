@@ -6,7 +6,11 @@ The hard rules run in code after the engine answers; the engine cannot relax the
 
 import json
 import math
+import os
+import shutil
+import subprocess
 import time
+from tempfile import TemporaryDirectory
 from datetime import time as wall_time
 from pathlib import Path
 
@@ -21,6 +25,85 @@ EARLIEST, LATEST = wall_time(9, 45), wall_time(14, 45)
 RESULTS_BLOCK_SESSIONS = 2
 VERDICTS, CONFIDENCE = {"long", "short", "no_trade"}, ["low", "medium", "high"]
 SETUPS = {"A_no_news_fade", "B_results_drift", "C_trend_pullback"}
+
+
+class EngineError(Exception):
+    """The engine could not produce an answer (not signed in, timed out, refused)."""
+
+
+TOOL_GUIDE = {
+    "filing_text": {"symbol": "str", "id": "str (optional notice id)"},
+    "peers": {"symbol": "str"},
+    "daily_history": {"symbol": "str", "days": "int <= 60"},
+    "past_similar_moves": {"symbol": "str", "min_atr": "float", "follow_sessions": "int"},
+    "nifty_context": {},
+    "idea_history": {"symbol": "str"},
+}
+ANSWER_GUIDE = {
+    "symbol": "same as evidence", "data_cutoff": "same as evidence", "setup": "same as evidence",
+    "verdict": "long | short | no_trade", "no_trade_reason": "required when verdict is no_trade",
+    "entry": {"type": "limit | on_confirmation", "zone": ["low price", "high price"], "trigger": "plain English"},
+    "stop": "price", "targets": ["first target price", "optional second"], "reward_risk": "number",
+    "expected_move_pct": ["low", "high"], "expected_time": "e.g. 1-3 sessions", "time_stop": "plain English",
+    "time_stop_sessions": "integer 1-10", "confidence": "low | medium | high",
+    "reasons_for": ["..."], "reasons_against": ["..."], "invalidated_if": "plain English",
+    "checks_run": ["tool names used"], "evidence_refs": ["sources from the evidence you relied on"],
+}
+SYSTEM_PROMPT = (
+    "You review one Indian stock candidate for a research desk. The trader places every order manually; "
+    "you never place or suggest placing orders through any system. Follow the playbook in the request. "
+    "Use only the evidence and tool results in the request; values that are null are unknown, not favourable. "
+    "Never claim a probability of profit or a win rate. no_trade is the default and must state its reason. "
+    "Reply with exactly ONE JSON object and nothing else: either a tool request "
+    '{"tool": <name>, "args": {...}} using these read-only tools ' + json.dumps(TOOL_GUIDE) +
+    " (at most 8 in total), or the final answer with these fields: " + json.dumps(ANSWER_GUIDE) + "."
+)
+
+
+def strip_fences(text):
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else ""
+        text = text.rsplit("```", 1)[0]
+    return text.strip()
+
+
+class ClaudeCodeEngine:
+    """Claude Code headless under the owner's claude.ai subscription. No API key, tools, MCP servers or settings.
+
+    The model gets no built-in tools (no shell, files or web). Research tools run in analyse(), outside the model.
+    """
+
+    name = "claude-code"
+
+    def __init__(self, binary=None, model=None, timeout=150, run=subprocess.run):
+        self.binary, self.model, self.timeout, self.run = binary, model, timeout, run
+
+    def command(self):
+        binary = self.binary or shutil.which("claude")
+        if not binary:
+            raise EngineError("Claude Code is not installed on this Mac.")
+        cmd = [binary, "-p", "--output-format", "json", "--max-turns", "1", "--tools", "",
+               "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--setting-sources", "",
+               "--disable-slash-commands", "--no-session-persistence", "--system-prompt", SYSTEM_PROMPT]
+        return cmd + (["--model", self.model] if self.model else [])
+
+    def __call__(self, request):
+        # The subscription login needs the user identity; an API key in the environment is never passed on.
+        env = {k: os.environ[k] for k in ("HOME", "PATH", "TMPDIR", "LANG", "USER", "LOGNAME") if k in os.environ}
+        with TemporaryDirectory(prefix="ideas-engine-") as folder:
+            try:
+                done = self.run(self.command(), input=json.dumps(request), cwd=folder, env=env, capture_output=True,
+                                text=True, timeout=self.timeout, check=False)
+            except (OSError, subprocess.SubprocessError) as exc:
+                raise EngineError(f"Claude Code did not finish: {type(exc).__name__}.") from None
+        try:
+            envelope = json.loads(done.stdout)
+        except (json.JSONDecodeError, TypeError):
+            raise EngineError("Claude Code returned no JSON result.") from None
+        if envelope.get("is_error") or not isinstance(envelope.get("result"), str):
+            raise EngineError(f"Claude Code reported an error: {envelope.get('api_error') or envelope.get('result')}")
+        return strip_fences(envelope["result"])
 
 
 class FakeEngine:
@@ -104,10 +187,13 @@ def analyse(pack, engine, tools=None, clock=time.monotonic):
             if clock() - started > MAX_SECONDS:
                 return {"status": "analysis_failed", "output": None, "tool_calls": calls,
                         "error": "The analysis exceeded 3 minutes."}
+            failure = None
             try:
                 answer = json.loads(engine(request_for(pack, calls, problem)))
             except (json.JSONDecodeError, TypeError):
                 answer = None
+            except EngineError as exc:
+                answer, failure = None, str(exc)
             if isinstance(answer, dict) and "tool" in answer and set(answer) <= {"tool", "args"}:
                 if len(calls) >= MAX_TOOL_CALLS or tools is None or answer["tool"] not in tools:
                     problem = "Tool limit reached or unknown tool. Answer with the final JSON now."
@@ -125,7 +211,7 @@ def analyse(pack, engine, tools=None, clock=time.monotonic):
         errors = validate(answer, pack)
         if not errors:
             return {"status": "ok", "output": answer, "tool_calls": calls, "error": None}
-        problem = "The previous answer was invalid: " + " ".join(errors)
+        problem = failure or "The previous answer was invalid: " + " ".join(errors)
     return {"status": "analysis_failed", "output": None, "tool_calls": calls, "error": problem}
 
 
@@ -190,3 +276,14 @@ def cap_actionable(results, already_today):
         r["actionable"] = False
         r["rule_notes"].append("Daily limit of 5 actionable ideas reached: watch only.")
     return results
+
+
+ENGINES = {"claude-code": ClaudeCodeEngine, "fake": FakeEngine}
+
+
+def make_engine(name, **options):
+    """The one place an engine is chosen. Add a Codex/ChatGPT engine here with the same call signature."""
+    try:
+        return ENGINES[name](**options)
+    except KeyError:
+        raise ValueError(f"Unknown engine {name!r}. Choose one of {', '.join(sorted(ENGINES))}.") from None
