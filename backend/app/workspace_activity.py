@@ -276,6 +276,7 @@ def research_status(store, job, now):
 @router.get("/activity")
 def workspace_activity():
     from .exchange_brief import database
+    from .ideas.routes import activity_status as ideas_status
     from .paper_trial import LEDGER
 
     now = datetime.now(IST)
@@ -283,4 +284,5 @@ def workspace_activity():
     return dict(as_of=now.isoformat(), jobs={"charts": job_status(DATABASE, "charts", now),
                                              "earnings": job_status(earnings, "earnings", now),
                                              "news": research_status(earnings, "news", now),
-                                             "paper": research_status(LEDGER, "paper", now)})
+                                             "paper": research_status(LEDGER, "paper", now),
+                                             "ideas": ideas_status(now)})

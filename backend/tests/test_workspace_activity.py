@@ -113,7 +113,7 @@ class WorkspaceActivityTests(unittest.TestCase):
         self.assertEqual(activity.job_status(self.path, "earnings", START)["state"], "complete")
         with (patch.object(exchange_brief, "database", return_value=self.path),
               patch.object(activity, "DATABASE", self.path), patch.object(paper_trial, "LEDGER", self.path)):
-            self.assertEqual(set(activity.workspace_activity()["jobs"]), {"earnings", "charts", "news", "paper"})
+            self.assertEqual(set(activity.workspace_activity()["jobs"]), {"earnings", "charts", "news", "paper", "ideas"})
 
     def test_normal_collector_entry_points_report_before_external_work(self):
         def begin_brief(*_):
