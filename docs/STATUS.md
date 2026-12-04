@@ -2,6 +2,65 @@
 
 Updated: 4 December 2026 (IST).
 
+## AI engine and model switch (4 December)
+
+The owner asked for a dropdown at the top of the UI to choose Claude or ChatGPT, with any model, at any time.
+
+### Settings
+
+- **Setting names:** the settings table now holds `engine` and `model` as well as `ai_enabled`. The default is Claude with its default model, and AI stays off.
+- **Routes:** `GET /api/ideas/settings` and `POST /api/ideas/settings` (local only) read and change all three.
+- **Checks on save:** the engine and model must come from the offered list.
+
+### ChatGPT engine
+
+`CodexEngine` follows the `workspace_tools.py` pattern:
+
+- the run is refused unless `codex login status` reads "Logged in using ChatGPT";
+- `--sandbox read-only`, with web search off and the shell, exec, apps, plugins, hooks and multi-agent features off;
+- the run is ephemeral and ignores the user's config and rules;
+- the environment holds only `HOME`, `PATH`, `TMPDIR` and `LANG`, so no `OPENAI_API_KEY` is passed on;
+- the prompt is sent on stdin and the answer is read with `-o`.
+
+### Models
+
+- **ChatGPT:** models come from Codex's own local cache, listing those marked `visibility: list` (eight at the time of writing).
+- **Claude:** models are a fixed list of Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.2.
+
+### Probes, one call each, on this Mac
+
+- **Codex 0.173.0-alpha.4.1, `-m gpt-6.2-sol`:** returned `{"ok": true}` in about 5 s.
+- **Claude, by model:**
+
+| Model | Result |
+|---|---|
+| `--model claude-opus-5-5` | `{"ok": true}` |
+| `--model claude-sonnet-5-5` | `{"ok": true}` |
+| `--model claude-haiku-5-5` | `{"ok": true}` |
+| `claude-fable-5-2` | "You're out of usage credits" on this subscription |
+
+Fable 5.2 is still listed. If it is chosen, analyses fail with that message.
+
+### UI
+
+`EngineSwitch` sits in the activity bar at the top of the live desk. Its "AI model" dropdown offers Off, then Claude models, then ChatGPT models. Choosing a model switches AI on with that engine and model; Off switches it off. A failed save keeps the previous choice and shows the reason.
+
+### Checks
+
+| Command | Result |
+|---|---|
+| `.venv/bin/python -m unittest discover -s backend/tests -q` | 325 tests, OK |
+| `npm --prefix frontend test` | 11 files, 70 tests passed |
+| `npm --prefix frontend run build` | built |
+
+**Browser check:** the browser check ran against a scratch server on port 8766 with a scratch ideas store. Chrome ran at 320, 390 and 1440 px, with no horizontal overflow and the dropdown on screen at every width. At 1440 px, choosing ChatGPT GPT-6.2-Sol was kept after a reload, and Off then switched AI back off.
+
+### Limitations
+
+- **The worker does not use the setting yet.** The background worker is still not enabled, and its CLI stays code-only. When it is enabled, it should build its engine with `agent.make_engine(*ledger.engine_choice(db))`.
+- **No real analysis has run through Codex.** Only the `{"ok": true}` probe has.
+- **Skip link:** the "Skip to workspace" link shows over the activity bar in headless screenshots. This happened before this change too, and has not been looked into.
+
 ## Phase 3b: the Claude Code engine and one real run (4 December)
 
 `git status` at the start showed `backend/app/ideas/agent.py` modified, with no other changes.
