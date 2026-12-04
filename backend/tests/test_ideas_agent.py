@@ -1,0 +1,137 @@
+import json
+import unittest
+
+from backend.app.ideas import agent
+from backend.tests.ideas_fixtures import at
+
+CUTOFF = at(11, 0)
+
+
+def pack(symbol="AAA", unknown=(), meetings=(), ban=False, sessions=("2026-12-07", "2026-12-08", "2026-12-09")):
+    return {"symbol": symbol, "setup": "C_trend_pullback", "data_cutoff": CUTOFF.isoformat(),
+            "unknown_checks": list(unknown),
+            "upcoming": {"value": {"results_meetings": list(meetings), "ex_dates": [], "sessions": list(sessions)}},
+            "fo_ban": {"value": ban}}
+
+
+def idea(symbol="AAA", verdict="long", confidence="medium", zone=(100.0, 101.0), stop=98.0, targets=(106.5,), **extra):
+    base = {"symbol": symbol, "data_cutoff": CUTOFF.isoformat(), "setup": "C_trend_pullback", "verdict": verdict,
+            "entry": {"type": "limit", "zone": list(zone), "trigger": "Holds the level."}, "stop": stop,
+            "targets": list(targets), "reward_risk": 2.4, "expected_move_pct": [1.0, 2.0],
+            "expected_time": "1-2 sessions", "time_stop": "close of day 2", "time_stop_sessions": 2,
+            "confidence": confidence, "reasons_for": ["a", "b", "c"], "reasons_against": ["x", "y"],
+            "invalidated_if": "Closes below 98.", "checks_run": [], "evidence_refs": []}
+    return {**base, **extra}
+
+
+NO_TRADE = {"symbol": "AAA", "data_cutoff": CUTOFF.isoformat(), "setup": "C_trend_pullback", "verdict": "no_trade",
+            "no_trade_reason": "Trend unclear.", "confidence": "low", "reasons_for": [], "reasons_against": ["x"],
+            "checks_run": [], "evidence_refs": []}
+
+
+class FakeClock:
+    def __init__(self, step=0.0):
+        self.t, self.step = 0.0, step
+
+    def __call__(self):
+        self.t += self.step
+        return self.t
+
+
+class AnalyseTest(unittest.TestCase):
+    def test_valid_answer_and_playbook_reach_the_engine(self):
+        engine = agent.FakeEngine(idea())
+        result = agent.analyse(pack(), engine, clock=FakeClock())
+        self.assertEqual(result["status"], "ok")
+        request = engine.requests[0]
+        self.assertEqual(request["playbook_version"], "playbook-v1")
+        self.assertIn("Setup A: fade an extreme move", request["playbook"])
+        self.assertEqual(request["evidence"]["symbol"], "AAA")
+
+    def test_invalid_answer_is_retried_once_then_fails(self):
+        engine = agent.FakeEngine("not json", idea())
+        self.assertEqual(agent.analyse(pack(), engine, clock=FakeClock())["status"], "ok")
+        self.assertIn("invalid", engine.requests[1]["previous_problem"])
+        engine = agent.FakeEngine({**idea(), "symbol": "OTHER"})
+        result = agent.analyse(pack(), engine, clock=FakeClock())
+        self.assertEqual((result["status"], len(engine.requests)), ("analysis_failed", 2))
+        self.assertIn("symbol must match", result["error"])
+
+    def test_no_trade_must_state_a_reason(self):
+        self.assertEqual(agent.validate(NO_TRADE, pack()), [])
+        self.assertIn("no_trade must state no_trade_reason.", agent.validate({**NO_TRADE, "no_trade_reason": ""}, pack()))
+
+    def test_tools_are_limited_to_eight_calls(self):
+        calls = []
+        tools = {"peers": lambda symbol: calls.append(symbol) or {"moves": []}}
+        engine = agent.FakeEngine(*([{"tool": "peers", "args": {"symbol": "AAA"}}] * 12), idea())
+        result = agent.analyse(pack(), engine, tools, clock=FakeClock())
+        self.assertEqual(len(calls), agent.MAX_TOOL_CALLS)
+        self.assertEqual(result["status"], "analysis_failed")  # It kept asking for tools instead of answering.
+
+    def test_tool_result_is_passed_back_then_answer_accepted(self):
+        engine = agent.FakeEngine({"tool": "peers", "args": {"symbol": "AAA"}}, idea())
+        result = agent.analyse(pack(), engine, {"peers": lambda symbol: {"moves": [1]}}, clock=FakeClock())
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(engine.requests[1]["tool_results"][0]["result"], {"moves": [1]})
+
+    def test_three_minute_budget(self):
+        engine = agent.FakeEngine({"tool": "peers", "args": {"symbol": "AAA"}})
+        result = agent.analyse(pack(), engine, {"peers": lambda symbol: {}}, clock=FakeClock(step=100))
+        self.assertEqual(result["status"], "analysis_failed")
+        self.assertIn("3 minutes", result["error"])
+
+
+class HardRuleTest(unittest.TestCase):
+    def enforce(self, output, p=None, when=at(11, 0)):
+        return agent.enforce(output, p or pack(), when)
+
+    def test_valid_long_is_actionable_with_reward_risk_from_code(self):
+        result = self.enforce(idea(reward_risk=9.0))
+        self.assertTrue(result["actionable"])
+        self.assertEqual(result["reward_risk"], 2.4)  # (106.5 - 100.5) / (100.5 - 98)
+        self.assertIn("recomputed in code", result["rule_notes"][0])
+
+    def test_blockers_convert_to_no_trade(self):
+        cases = [
+            (idea(targets=(104.0,)), pack(), at(11, 0), "below 2"),
+            (idea(), pack(), at(9, 44), "09:45 to 14:45"),
+            (idea(), pack(), at(14, 46), "09:45 to 14:45"),
+            (idea(), pack(meetings=["2026-12-08"]), at(11, 0), "within 2 sessions"),
+            (idea(), pack(ban=True), at(11, 0), "ban period"),
+            (idea(), pack(ban=None), at(11, 0), "could not be checked"),
+            (idea(stop=102.0), pack(), at(11, 0), "wrong side"),
+        ]
+        for output, p, when, reason in cases:
+            with self.subTest(reason=reason):
+                result = self.enforce(output, p, when)
+                self.assertEqual((result["verdict"], result["actionable"]), ("no_trade", False))
+                self.assertIn(reason, result["no_trade_reason"])
+
+    def test_meeting_beyond_two_sessions_is_allowed(self):
+        self.assertTrue(self.enforce(idea(), pack(meetings=["2026-12-09"]))["actionable"])
+
+    def test_unknown_checks_cap_confidence_and_low_is_watch_only(self):
+        capped = self.enforce(idea(confidence="high"), pack(unknown=["sector: unknown"]))
+        self.assertEqual(capped["confidence"], "medium")
+        self.assertTrue(capped["actionable"])
+        low = self.enforce(idea(confidence="low"))
+        self.assertEqual((low["verdict"], low["actionable"]), ("long", False))
+        self.assertIn("watch only", low["rule_notes"][-1])
+
+    def test_short_side(self):
+        short = idea(verdict="short", zone=(100.0, 101.0), stop=103.0, targets=(95.0,))
+        self.assertTrue(self.enforce(short)["actionable"])
+
+    def test_at_most_five_actionable_a_day(self):
+        results = [self.enforce(idea(symbol=s, confidence=c, targets=(t,)), pack(symbol=s))
+                   for s, c, t in [("A", "medium", 106.5), ("B", "high", 106.5), ("C", "medium", 108.0),
+                                   ("D", "medium", 107.0), ("E", "high", 107.0), ("F", "medium", 106.0)]]
+        agent.cap_actionable(results, already_today=1)
+        kept = [r["symbol"] for r in results if r["actionable"]]
+        self.assertEqual(kept, ["B", "C", "D", "E"])  # Four slots: high first, then reward-to-risk.
+        self.assertIn("Daily limit", next(r for r in results if r["symbol"] == "A")["rule_notes"][-1])
+
+
+if __name__ == "__main__":
+    unittest.main()
