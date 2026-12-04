@@ -81,7 +81,7 @@ class IntradayTest(unittest.TestCase):
         closed = self.scan(at(1, 16, 0), at(1, 15, 10), coverage={"done": 0, "total": 218})
         self.assertEqual(closed["state"], "market_closed")
         self.assertEqual(closed["reason"], "Market closed. Last data 15:10 on Tue 1 Dec. "
-                                           "Scan failed: 0 of 218 stocks priced at 15:10.")
+                                           "That scan failed: 0 of 218 stocks priced at 15:10.")
         self.assertEqual(closed["next_expected"], iso(at(2, 9, 20)))
         holiday = self.scan(at(25, 11, 0), at(24, 15, 15))
         self.assertEqual(holiday["state"], "market_closed")
@@ -92,6 +92,11 @@ class IntradayTest(unittest.TestCase):
                             worker={}, coverage=FULL)
         self.assertEqual(result["state"], "not_started")
         self.assertIn("not started today", result["reason"])
+        # The 1 Dec 15:10 scan priced nothing. On 3 Dec the tab must still say so.
+        after_failure = f.intraday(at(3, 10, 0), cutoff=iso(at(1, 15, 10)), finished=iso(at(1, 15, 26)),
+                                   worker={}, coverage={"done": 0, "total": 218})
+        self.assertTrue(after_failure["reason"].endswith(
+            "The last saved scan failed: 0 of 218 stocks priced at 15:10 on Tue 1 Dec."))
         waiting = f.intraday(at(3, 9, 40), cutoff=None, finished=None,
                              worker={"state": "waiting", "message": "Waiting for Kite sign-in."})
         self.assertEqual((waiting["state"], waiting["reason"]), ("not_started", "Waiting for Kite sign-in."))

@@ -93,15 +93,18 @@ def intraday(now, *, cutoff, finished, worker, coverage=None, label="Chart scan"
     started = stamp(worker.get("started_at")) if running else None
     planned = stamp(worker.get("next_at"))
     low = bool(coverage and coverage["total"] and coverage["done"] < MIN_COVERAGE * coverage["total"])
-    failed_scan = (f"Scan failed: {coverage['done']} of {coverage['total']} stocks priced at {hm(cutoff)}."
-                   if low and cutoff else None)
+    failed_scan = None
+    if low and cutoff:
+        when = hm(cutoff) if cutoff.date() == now.date() else f"{hm(cutoff)} on {day_label(cutoff)}"
+        failed_scan = f"Scan failed: {coverage['done']} of {coverage['total']} stocks priced at {when}."
+
     common = dict(cutoff=cutoff, started=started, finished=finished, coverage=coverage)
 
     if not market_open(now):
         if cutoff:
             reason = f"Market closed. Last data {hm(cutoff)} on {day_label(cutoff)}."
             if failed_scan:
-                reason += " " + failed_scan
+                reason += " That scan failed: " + failed_scan.removeprefix("Scan failed: ")
         else:
             reason = "Market closed. No saved data yet."
         if trading_day(now.date()) is None:
@@ -117,7 +120,10 @@ def intraday(now, *, cutoff, finished, worker, coverage=None, label="Chart scan"
         if now.time() < FIRST_BAR:
             return block("not_started", "The first five-minute bar closes at 09:20.", **common,
                          next_expected=datetime.combine(now.date(), FIRST_BAR, IST))
-        return block("not_started", f"{label} not started today. {start_hint}".strip(), **common)
+        reason = f"{label} not started today. {start_hint}".strip()
+        if failed_scan:
+            reason += " The last saved scan failed: " + failed_scan.removeprefix("Scan failed: ")
+        return block("not_started", reason, **common)
     if failed_scan:
         return block("failed", failed_scan + " Results unavailable.", **common)
     close = datetime.combine(now.date(), session_close(now.date()), IST)
