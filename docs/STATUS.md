@@ -2,6 +2,80 @@
 
 Updated: 4 December 2026 (IST).
 
+## Phase 3b: the Claude Code engine and one real run (4 December)
+
+`git status` at the start showed `backend/app/ideas/agent.py` modified, with no other changes.
+
+### Engine (`backend/app/ideas/agent.py`)
+
+`ClaudeCodeEngine` runs `claude -p` (Claude Code 2.1.334) headless under the owner's claude.ai subscription. `claude auth status` reports `authMethod: claude.ai`.
+
+The command is `claude -p --output-format json --max-turns 1 --tools "" --strict-mcp-config --mcp-config '{"mcpServers":{}}' --setting-sources "" --disable-slash-commands --no-session-persistence --system-prompt <protocol>`. It is run from an empty temporary folder, and the JSON request is sent on stdin.
+
+- **Tools:** the model gets no built-in tools: no shell, no files and no web, so it has no network access through Claude Code and no way to place orders. It also gets no MCP servers and no user settings.
+- **Research tools:** the six read-only research tools from section 4 run in `analyse()`, outside the model, under the existing protocol (at most 8 calls, 3 minutes).
+- **Environment:** the engine passes only `HOME`, `PATH`, `TMPDIR`, `LANG`, `USER` and `LOGNAME`. `ANTHROPIC_API_KEY` is never passed on.
+- **Login:** `--bare` was not used, because it ignores the subscription login. Without `USER`/`LOGNAME`, the CLI answered "Not logged in".
+- **`--max-turns`:** accepted although `claude --help` does not list it.
+- **Errors:** an engine error, timeout (150 s) or non-JSON reply counts as an invalid answer. Such an answer is retried once and then stored as `analysis_failed`.
+- **Output:** code fences around the answer are stripped. The answer is validated against the section 4 schema, and the hard rules then apply.
+- **Swapping engines:** `make_engine(name)` is the one place an engine is chosen. A Codex/ChatGPT engine only needs the same `engine(request) -> str` call and an entry in `ENGINES`. No Codex engine is written yet.
+
+### Consent
+
+`POST /api/ideas/settings` sets `ai_enabled`. It is off by default, local only, and accepts booleans only. The worker already calls the engine only when this is on. The worker CLI remains code-only, and the background worker is **not** enabled.
+
+### Checks
+
+Each check was run once:
+
+| Command | Result |
+|---|---|
+| `.venv/bin/python -m unittest discover -s backend/tests -q` | 322 tests, OK |
+| `npm --prefix frontend test` | 10 files, 68 tests passed |
+| `npm --prefix frontend run build` | built |
+
+The new tests inject a fake subprocess runner. They check:
+
+- the command flags;
+- that the API key is dropped;
+- fence stripping;
+- retry after an engine error, then failure after a timeout plus a non-JSON reply;
+- engine selection by name;
+- the consent route: 422 on a non-boolean, on and off locally, 403 from a non-loopback host.
+
+### One real run, at 10:25 IST on 4 December
+
+The run used a scratch store, `scratchpad/ideas-realrun.sqlite3`. The real ideas store was not touched.
+
+**What was run:** `worker.run_cycle` at 1 Dec 12:07 IST, against the saved 12:05 full scan, with AI on in the scratch store only and the ban list left unknown (no network).
+
+**The candidate was forced.** No stock qualified that day. MAHABANK, the one Setup A outlier (+1.31 pp vs Nifty), was pushed through and marked `AUDIT_ONLY`: not a qualifying candidate, because daily ATR is unknown with only 2 saved sessions.
+
+**Result:**
+
+- one engine call, about 11 s, no tool requests;
+- status `ok`; the answer passed validation;
+- verdict `no_trade`, with confidence `low`, and nothing was recorded as an idea.
+
+**The model's stated reasons:**
+
+- ATR is unknown;
+- 1.31 pp is below the 2 pp minimum;
+- sector checks are unknown;
+- news coverage is insufficient;
+- the ban list is unknown;
+- the price was at the session high with RSI rising, so there was no exhaustion.
+
+**The pack:** it held derived fields only, each with a source and as-of time. It contained no candle rows.
+
+### Limitations
+
+- **Only one real call has been made.** Real latency, the retry path and tool use have not been seen against the live model.
+- **Real data does not reach the engine yet.** Daily history holds only the 27 Nov to 1 Dec sessions, so ATR, trend and swing levels are unknown and no real candidate can qualify until about 51 sessions are saved.
+- **Previous-week levels look wrong.** The pack showed `previous_week` high 97.19, below the previous day's high of 98.9. This looks like a partial-week artefact and has not been checked yet.
+- **Engine metadata is not stored.** The model name, cost and turn count from the Claude Code envelope are not saved with the analysis.
+
 ## Phase 3a: AI trade ideas backend with a fake engine (4 December)
 
 The new package `backend/app/ideas/` stays isolated. It reads the chart scan, the saved cash candles, the quarterly-brief notices and ex-dates read-only, and writes only `private-data/ideas/ideas.sqlite3` (WAL, mode 0600). No real AI call is made. The engine is one function, and the tests use `FakeEngine`, which returns fixed JSON. Background AI is off by default (`settings.ai_enabled`), and the worker calls an engine only when that setting is on and an engine is passed in. Changes outside the package: the router registration in `main.py`.
