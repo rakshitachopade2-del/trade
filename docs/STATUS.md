@@ -2,6 +2,101 @@
 
 Updated: 4 December 2026 (IST).
 
+## Phase 4: the Trade ideas tab (4 December)
+
+`git status` at the start was clean, at commit `6d895fa`.
+
+### Changes
+
+**New files:**
+- `frontend/src/components/TradeIdeas.tsx` and `TradeIdeas.module.css`
+- `frontend/src/ideasData.ts`
+- the tests `frontend/tests/TradeIdeas.test.tsx` and `ideasData.test.ts`, with the fictional `ideasFixtures.ts`
+- `backend/tests/test_ideas_routes.py`
+
+**Edits to existing files:**
+
+The intended edits:
+- `ResearchDesk.tsx`: the `panels` entry, the import, and one render branch for the panel.
+- The `ideas` activity job: a line in `workspace_activity.py`, the job name in `collectorActivity.ts`, and `#ideas` mapped to it in `ActivityBar.tsx`.
+
+Also needed:
+- `test_workspace_activity.py` and `activity.test.tsx` now list the new job.
+
+**Backend, inside `backend/app/ideas/routes.py`:**
+- `/api/ideas` now returns:
+  - a freshness block, built with `freshness.intraday` from the latest run, and shown as failed with its reason after a scanner failure;
+  - `today` counts;
+  - the engine and model;
+  - source links for each analysis.
+- `activity_status()` feeds the desk activity bar.
+
+### The tab
+
+**Header:**
+- the Freshness component;
+- an on/off AI switch (`role="switch"`) and the engine name;
+- the "Today: N candidates · M analysed · K reused from cache · J ideas" line;
+- the scorecard strip, showing "Too few graded ideas to judge (n of 30 graded)" while under 30.
+
+**Cards:**
+- **Order:** actionable first, then by confidence and reward to risk.
+- **Contents:**
+  - symbol and a Long/Short badge;
+  - setup, confidence, and a "Watch only" tag with the rule note when the idea is not actionable;
+  - entry zone or trigger, stop, targets, reward to risk, expected move, timing and time stop;
+  - three reasons for and two against;
+  - "Invalidated if";
+  - a "Checks the AI ran" disclosure with the tools called, checks, rule notes, cutoff and engine;
+  - source links and a chart link.
+
+**Below the cards:**
+- **Watch / no trade:** a collapsed list with one-line reasons. Failed analyses show their error there.
+- **Ledger:** a table of past ideas. An open idea shows "Open · shown after the time stop" and no outcome.
+
+**Empty and failed states, each stated explicitly:**
+- worker not run yet;
+- "Scanner failed";
+- an error;
+- no scan today;
+- "No candidates passed the filters since 09:45" (plus "AI off.");
+- "AI off" with N candidates waiting;
+- no actionable ideas;
+- the tab or the ledger could not be loaded.
+
+### Checks
+
+| Command | Result |
+|---|---|
+| `.venv/bin/python -m unittest discover -s backend/tests -q` | 337 tests, OK |
+| `npm --prefix frontend test` | 12 files, 78 tests passed |
+| `npm --prefix frontend run build` | built |
+
+### Browser checks
+
+The checks ran in Chrome with Playwright (`scratchpad/check_ideas.cjs`), against a scratch server on port 8766 with a scratch ideas store. The user's desk and real store were not used. There were two modes:
+
+- **Live API:** the real API on that server, at 320, 390 and 1440 px.
+  - The tab shows Not started and "The ideas worker has not run yet".
+  - There is no horizontal overflow.
+  - At 1440 px, the AI switch was reached by keyboard focus and toggled on and off with Space.
+- **Mocked API:** `/api/ideas` and `/api/ideas/ledger` were replaced in the browser with fictional fixtures (symbols `FICT*`) at the same widths.
+  - Two cards appear, in the right order.
+  - The disclosure and the watch list open.
+  - There is no horizontal overflow.
+
+**Two bugs were found and fixed by these checks:**
+- **Keyboard focus:** the switch was `disabled` while saving, which dropped keyboard focus, so a second key press did nothing. It now stays focusable with `aria-busy`, and repeat presses are ignored while it saves. A unit test checks focus.
+- **Page width:** the ledger table's no-wrap columns widened the tab's grid column, so at 320 px the page laid out 1263 px wide. The grid column is now `minmax(0, 1fr)`, and the table scrolls inside its own region.
+
+### Limitations
+
+- **Chart link:** it opens the Chart shortlist tab, not the stock itself. The shortlist has no anchor for a single stock, and adding one would edit `ResearchDesk.tsx` beyond the `panels` entry.
+- **Two AI controls:** the tab's AI switch and the top-bar model dropdown are separate controls. The dropdown does not poll, so it may show the old on/off state until the page is reloaded.
+- **"Candidates" count:** it counts distinct stocks with an evidence pack today, which includes stocks the AI never analysed.
+- **No real data in the tab yet:** the worker is not running, so the tab has only been seen with an empty real store and with fictional mocked data.
+- **Full-page screenshots:** the sticky activity bar appears mid-page in them. This is a screenshot artefact.
+
 ## AI engine and model switch (4 December)
 
 The owner asked for a dropdown at the top of the UI to choose Claude or ChatGPT, with any model, at any time.
