@@ -18,6 +18,7 @@ from .paper_trial import router as paper_router
 from .engine import replay
 from .history import router as history_router
 from .strategy_store import router as strategies_router
+from .ideas.routes import router as ideas_router
 from .shortlist_holdout import PERIODS, REPORT_FILE
 from . import methods_holdout
 from .history import PRIVATE_DATA
@@ -34,7 +35,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Trade research desk", version="0.1.0", lifespan=lifespan)
-for router in (history_router, alerts_router, tools_router, charts_router, earnings_router, strategies_router, reactions_router, paper_router, activity_router):
+for router in (history_router, alerts_router, tools_router, charts_router, earnings_router, strategies_router, reactions_router, paper_router, activity_router, ideas_router):
     app.include_router(router)
 
 

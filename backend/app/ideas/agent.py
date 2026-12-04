@@ -54,8 +54,8 @@ def validate(output, pack):
         errors.append("symbol must match the evidence pack.")
     if output.get("data_cutoff") != pack["data_cutoff"]:
         errors.append("data_cutoff must match the evidence pack.")
-    if output.get("setup") not in SETUPS:
-        errors.append("setup is not a playbook setup.")
+    if output.get("setup") != pack["setup"] or pack["setup"] not in SETUPS:
+        errors.append("setup must match the evidence pack's playbook setup.")
     verdict = output.get("verdict")
     if verdict not in VERDICTS:
         errors.append("verdict must be long, short or no_trade.")

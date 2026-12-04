@@ -2,6 +2,43 @@
 
 Updated: 4 December 2026 (IST).
 
+## Phase 3a: AI trade ideas backend with a fake engine (4 December)
+
+The new package `backend/app/ideas/` stays isolated. It reads the chart scan, the saved cash candles, the quarterly-brief notices and ex-dates read-only, and writes only `private-data/ideas/ideas.sqlite3` (WAL, mode 0600). No real AI call is made. The engine is one function, and the tests use `FakeEngine`, which returns fixed JSON. Background AI is off by default (`settings.ai_enabled`), and the worker calls an engine only when that setting is on and an engine is passed in. Changes outside the package: the router registration in `main.py`.
+
+- **Modules.**
+  - `candidates.py`: setups A, B and C.
+  - `evidence.py`: the evidence pack, built from pure functions.
+  - `fingerprint.py`: the section 6 cache rules.
+  - `agent.py`: the engine boundary, schema validation with one retry, and the hard rules.
+  - `tools.py`: six read-only tools.
+  - `ledger.py`: the store, grading and scorecard.
+  - `worker.py`: one cycle.
+  - `routes.py`: `GET /api/ideas` and `/api/ideas/ledger`.
+  - `playbook.md`: section 5, verbatim, as `playbook-v1`.
+- **Integrity rules in code.**
+  - A check the stored data cannot make is listed in `unknown_checks`. It never counts as met, and it caps confidence at medium.
+  - Candles count only if they ended by the scan's bar cutoff and were available by its as-of time.
+  - Daily features exclude the current session and are cached once per stock per session in `static_daily`.
+  - Ideas are immutable (SQLite triggers), cannot be recorded before their data cutoff, and are graded only on bars that start after they were recorded.
+  - Reward-to-risk is recomputed in code from the middle of the entry zone. The engine's claimed value is ignored.
+  - An unreadable F&O ban list blocks the idea.
+- **Interpretations to confirm.**
+  - "≥ 2 points against Nifty" (setup A) is read as ≥ 2 percentage points of excess return in the scan's 30-minute window.
+  - Volume against the 20-day average is a proxy: cumulative volume against the average scaled by elapsed bars. No same-time-of-day history is stored.
+  - The schema adds `time_stop_sessions` (an integer) so the time stop can be graded, and `no_trade_reason`.
+  - The rule-only comparison enters at the first bar's open after recording and exits at the setup's time-stop close. The opposite direction is its negative minus cost, and no trade is 0.
+- **Known gaps.**
+  - No dated sector classification exists in the repository, so sector-peer and sector-wide checks are always unknown.
+  - Setup B's surprise direction is unknown, because year-on-year profit and revenue are not stored.
+  - Nifty's move since the previous close is not stored (setup C).
+  - **No daily-candle history exists.** Daily features come from complete saved five-minute sessions, and the store has only three (27 Nov, 30 Nov, 1 Dec). ATR needs 15 sessions and the trend needs 51, so no live candidate can qualify until a daily source is added: Kite daily candles from the signed-in collector, or NSE's public history. That is needed before Phase 3b's real run.
+- **Commands run.**
+  - `.venv/bin/python -m unittest discover -s backend/tests -q`: **318 passed**, of which 51 are new across the six `test_ideas_*.py` files, on synthetic data labelled fictional.
+  - `.venv/bin/python -W error::ResourceWarning -m unittest backend.tests.test_ideas_worker`: passed.
+- **Dry run on real data.** One code-only cycle at 1 Dec 12:07 IST, run against the saved 12:05 full scan with a scratch store, no engine and the ban list marked unknown. It returned status `ok` and 0 candidates. Six stocks were considered and excluded: five setup C levels had an unknown daily trend, and one setup A outlier had an unknown daily ATR.
+- **Not done in this phase:** the real engine, the consent switch route, the ideas tab and the live trial (Phases 3b to 5).
+
 ## Phase 2: one freshness standard on every live tab (4 December)
 
 `backend/app/freshness.py` (`freshness-v1`) adds the same `freshness` block to `/api/workspace/charts`, `/relative-moves`, `/earnings`, `/alerts` and `/api/research/paper-tests`. It holds `state`, `data_cutoff`, `analysis_started`, `analysis_finished`, `next_expected`, `coverage` and `reason`. The block is built from data already stored and the existing worker markers, so it makes no exchange, broker or model requests. A pinned `as_of` capture returns `freshness: null`.

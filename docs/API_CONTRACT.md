@@ -114,3 +114,7 @@ Each new catalyst response includes a nullable `stock_return_pct` for the underl
 ## Freshness block
 
 Live reads of `/api/workspace/charts`, `/relative-moves`, `/earnings`, `/alerts` and `/api/research/paper-tests` include `freshness`: `state` (`fresh`, `updating`, `stale`, `failed`, `market_closed`, `not_started`), `data_cutoff`, `analysis_started`, `analysis_finished`, `next_expected` (offset-aware or null), `coverage` (`{done, total}` priced stocks or null), `reason` (null when fresh) and `rule_version`. A pinned `as_of` capture returns `freshness: null`. Rules live in `backend/app/freshness.py` and use the NSE trading-holiday circular for the year.
+
+## AI trade ideas (read-only, Phase 3a)
+
+`GET /api/ideas` returns today's `session`, `ai_enabled`, `playbook_version`, the latest worker `run` (status, data cutoff, candidates, AI calls, cache skips, errors, exclusions), the latest analysis per stock and setup, today's recorded ideas without outcomes, and the `scorecard`. `GET /api/ideas/ledger?limit=` lists recorded ideas, newest first. Each idea has `status` `open` or `graded`, and an `outcome` only once its window has closed and been graded. The scorecard reports ideas, fill rate, win rate, average R, expectancy in R and net % after 5 bp and 10 bp, and the comparison with the rule-only direction, the opposite direction and no trade. It carries "Too few graded ideas to judge" below 30 graded ideas. A missing store reads as empty, and an unreadable store returns 503. These routes make no exchange, broker or model requests.
