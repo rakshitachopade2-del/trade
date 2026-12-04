@@ -75,15 +75,44 @@ def ideas_ledger(limit: int = 100):
 
 
 class AiSetting(BaseModel):
-    ai_enabled: StrictBool
+    ai_enabled: StrictBool | None = None
+    engine: str | None = None
+    model: str | None = None
+
+
+def settings_view(db):
+    engine, model = ledger.engine_choice(db)
+    return {"ai_enabled": ledger.ai_enabled(db), "engine": engine, "model": model, "engines": agent.engine_options()}
+
+
+@router.get("/settings")
+def ideas_settings_read():
+    try:
+        with ledger.read_only() as db:
+            return settings_view(db)
+    except (sqlite3.Error, OSError):
+        raise HTTPException(503, detail="The local ideas store could not be read.") from None
 
 
 @router.post("/settings", dependencies=[Depends(local_write)])
 def ideas_settings(body: AiSetting):
-    """The owner's consent for background AI analysis. Off until switched on here."""
+    """The owner's consent for background AI analysis (off until switched on) and the engine and model to use."""
+    options = {e["id"]: {m["id"] for m in e["models"]} for e in agent.engine_options()}
+    if body.engine is not None and body.engine not in options:
+        raise HTTPException(422, detail="Choose Claude or ChatGPT.")
     try:
         with ledger.connect() as db:
-            ledger.set_ai_enabled(db, body.ai_enabled, datetime.now(IST))
-            return {"ai_enabled": ledger.ai_enabled(db)}
+            now = datetime.now(IST)
+            engine = body.engine or ledger.engine_choice(db)[0]
+            if body.model and body.model not in options[engine]:
+                raise HTTPException(422, detail="That model is not offered for this engine.")
+            if body.ai_enabled is not None:
+                ledger.set_ai_enabled(db, body.ai_enabled, now)
+            if body.engine is not None:
+                ledger.set_setting(db, "engine", body.engine, now)
+                ledger.set_setting(db, "model", body.model or "", now)
+            elif body.model is not None:
+                ledger.set_setting(db, "model", body.model, now)
+            return settings_view(db)
     except (sqlite3.Error, OSError):
         raise HTTPException(503, detail="The local ideas store could not be saved.") from None

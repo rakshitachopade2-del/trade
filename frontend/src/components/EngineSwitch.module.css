@@ -1,0 +1,9 @@
+.switch { display: flex; align-items: center; gap: 6px; }
+.label { color: #a5bbbe; }
+.switch select {
+  max-width: 11.5rem; color: #dce7eb; background: #18262f; border: 1px solid #42606a; border-radius: 5px;
+  padding: 3px 6px; font-size: inherit; color-scheme: dark; cursor: pointer;
+}
+.switch select:disabled { cursor: progress; opacity: .7; }
+.error { color: #e8ba78; border: 1.5px solid currentColor; border-radius: 50%; width: 16px; height: 16px; display: grid; place-items: center; font-size: 10px; cursor: help; }
+@media (max-width: 640px) { .label { display: none; } .switch select { max-width: 8.5rem; } }

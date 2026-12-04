@@ -81,14 +81,27 @@ def read_only(path=None):
 
 # Settings. Background AI use is off until the owner turns it on (project brief consent rule).
 
+def setting(db, key, default=None):
+    row = db.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone() if db else None
+    return row["value"] if row else default
+
+
+def set_setting(db, key, value, now):
+    db.execute("INSERT INTO settings VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,"
+               " updated_at=excluded.updated_at", (key, value, iso(now)))
+
+
 def ai_enabled(db):
-    row = db.execute("SELECT value FROM settings WHERE key='ai_enabled'").fetchone() if db else None
-    return bool(row and row["value"] == "true")
+    return setting(db, "ai_enabled") == "true"
 
 
 def set_ai_enabled(db, enabled, now):
-    db.execute("INSERT INTO settings VALUES ('ai_enabled', ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,"
-               " updated_at=excluded.updated_at", ("true" if enabled else "false", iso(now)))
+    set_setting(db, "ai_enabled", "true" if enabled else "false", now)
+
+
+def engine_choice(db):
+    """The owner's chosen engine and model; an empty model means the engine's own default."""
+    return setting(db, "engine", "claude-code"), setting(db, "model", "") or None
 
 
 # Daily static inputs: computed once per stock per session.

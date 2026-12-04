@@ -29,7 +29,7 @@
 .spinner { border: 2px solid #47655e; border-top-color: #b2f2d4; animation: turn .85s linear infinite; }
 @keyframes turn { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
-.controls { position: relative; flex: none; margin-left: auto; }
+.controls { position: relative; flex: none; margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .toggle {
   gap: 9px; border: none; background: transparent; color: #b9eacd; padding: 6px 3px 6px 7px;
   font-size: inherit; cursor: pointer; min-height: 30px;

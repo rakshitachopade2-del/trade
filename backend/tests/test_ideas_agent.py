@@ -2,6 +2,8 @@ import json
 import os
 import subprocess
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from backend.app.ideas import agent
@@ -136,10 +138,49 @@ class ClaudeCodeEngineTest(unittest.TestCase):
         self.assertEqual((result["status"], len(run.calls)), ("analysis_failed", 2))
         self.assertIn("no JSON result", result["error"])
 
-    def test_engine_is_chosen_by_name(self):
-        self.assertIsInstance(agent.make_engine("claude-code"), agent.ClaudeCodeEngine)
+    def test_engine_and_model_are_chosen_by_name(self):
+        engine = agent.make_engine("claude-code", "claude-haiku-5-5", binary="/usr/bin/claude-test")
+        self.assertEqual(engine.command()[-2:], ["--model", "claude-haiku-5-5"])
+        self.assertIsInstance(agent.make_engine("codex"), agent.CodexEngine)
         with self.assertRaisesRegex(ValueError, "Unknown engine"):
-            agent.make_engine("codex")
+            agent.make_engine("other")
+
+
+class CodexEngineTest(unittest.TestCase):
+    def test_signed_in_codex_answers_through_the_output_file(self):
+        calls = []
+
+        def run(cmd, **kwargs):
+            calls.append((cmd, kwargs))
+            if cmd[1:] == ["login", "status"]:
+                return subprocess.CompletedProcess(cmd, 0, "Logged in using ChatGPT\n", "")
+            Path(cmd[cmd.index("-o") + 1]).write_text(json.dumps(idea()))
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        engine = agent.CodexEngine(binary="/usr/bin/codex-test", model="gpt-test", run=run)
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "secret"}):
+            self.assertEqual(agent.analyse(pack(), engine, clock=FakeClock())["status"], "ok")
+        cmd, kwargs = calls[1]
+        self.assertEqual(cmd[cmd.index("-m") + 1], "gpt-test")
+        self.assertEqual(cmd[cmd.index("--sandbox") + 1], "read-only")
+        self.assertIn('web_search="disabled"', cmd)
+        self.assertIn("shell_tool", cmd)
+        self.assertNotIn("OPENAI_API_KEY", kwargs["env"])
+        self.assertIn('"evidence"', kwargs["input"])
+
+    def test_not_signed_in_fails_after_one_retry(self):
+        run = lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "Not logged in", "")
+        result = agent.analyse(pack(), agent.CodexEngine(binary="/x", run=run), clock=FakeClock())
+        self.assertEqual(result["status"], "analysis_failed")
+        self.assertIn("not signed in with ChatGPT", result["error"])
+
+    def test_model_list_comes_from_the_codex_cache(self):
+        with TemporaryDirectory() as folder:
+            cache = Path(folder) / "models.json"
+            cache.write_text(json.dumps({"models": [{"slug": "a", "display_name": "A", "visibility": "list"},
+                                                    {"slug": "b", "display_name": "B", "visibility": "hide"}]}))
+            self.assertEqual(agent.codex_models(cache), [("a", "A")])
+            self.assertEqual(agent.codex_models(Path(folder) / "missing.json"), [])
 
 
 class HardRuleTest(unittest.TestCase):

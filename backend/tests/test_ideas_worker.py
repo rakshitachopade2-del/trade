@@ -104,8 +104,17 @@ class WorkerTest(unittest.TestCase):
             client = TestClient(app, base_url="http://127.0.0.1")
             self.assertEqual(client.post("/api/ideas/settings", json={"ai_enabled": "yes"}).status_code, 422)
             self.assertFalse(client.get("/api/ideas").json()["ai_enabled"])
-            self.assertEqual(client.post("/api/ideas/settings", json={"ai_enabled": True}).json(), {"ai_enabled": True})
+            first = client.get("/api/ideas/settings").json()
+            self.assertEqual((first["ai_enabled"], first["engine"], first["model"]), (False, "claude-code", None))
+            self.assertEqual(client.post("/api/ideas/settings", json={"ai_enabled": True}).json()["ai_enabled"], True)
             self.assertTrue(client.get("/api/ideas").json()["ai_enabled"])
+            with patch.object(agent, "codex_models", return_value=[("gpt-test", "GPT Test")]):
+                chosen = client.post("/api/ideas/settings", json={"engine": "codex", "model": "gpt-test"}).json()
+                self.assertEqual((chosen["engine"], chosen["model"], chosen["ai_enabled"]), ("codex", "gpt-test", True))
+                self.assertEqual(client.post("/api/ideas/settings", json={"model": "claude-opus-5-5"}).status_code, 422)
+            self.assertEqual(client.post("/api/ideas/settings", json={"engine": "other"}).status_code, 422)
+            with ledger.read_only(self.store) as db:
+                self.assertEqual(ledger.engine_choice(db), ("codex", "gpt-test"))
             remote = TestClient(app, base_url="http://desk.example")
             self.assertEqual(remote.post("/api/ideas/settings", json={"ai_enabled": False}).status_code, 403)
 

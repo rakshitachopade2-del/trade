@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import time
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from datetime import time as wall_time
 from pathlib import Path
@@ -104,6 +105,44 @@ class ClaudeCodeEngine:
         if envelope.get("is_error") or not isinstance(envelope.get("result"), str):
             raise EngineError(f"Claude Code reported an error: {envelope.get('api_error') or envelope.get('result')}")
         return strip_fences(envelope["result"])
+
+
+class CodexEngine:
+    """Codex CLI under the owner's ChatGPT sign-in, as in workspace_tools. No shell, web, apps or plugins."""
+
+    name = "codex"
+    FEATURES_OFF = ("shell_tool", "unified_exec", "apps", "plugins", "hooks", "multi_agent", "multi_agent_v2")
+
+    def __init__(self, binary=None, model=None, timeout=150, run=subprocess.run):
+        self.binary, self.model, self.timeout, self.run = binary, model, timeout, run
+
+    def __call__(self, request):
+        from ..workspace_tools import find_codex
+        binary = self.binary or find_codex()
+        if not binary:
+            raise EngineError("Codex is not installed on this Mac.")
+        env = {k: os.environ[k] for k in ("HOME", "PATH", "TMPDIR", "LANG") if k in os.environ}
+        with TemporaryDirectory(prefix="ideas-engine-") as folder:
+            out = Path(folder) / "answer.txt"
+            cmd = [binary, "-a", "never", "exec", "--ephemeral", "--ignore-user-config", "--ignore-rules",
+                   "--skip-git-repo-check", "--sandbox", "read-only", "-c", 'forced_login_method="chatgpt"',
+                   "-c", 'web_search="disabled"', "-c", 'model_reasoning_effort="medium"']
+            for feature in self.FEATURES_OFF:
+                cmd += ["--disable", feature]
+            cmd += (["-m", self.model] if self.model else []) + ["-o", str(out), "-"]
+            try:
+                status = self.run([binary, "login", "status"], cwd=folder, env=env, capture_output=True, text=True,
+                                  timeout=8, check=False)
+                if (status.stdout + status.stderr).strip() != "Logged in using ChatGPT":
+                    raise EngineError("Codex is not signed in with ChatGPT. Run codex login on this Mac.")
+                done = self.run(cmd, input=SYSTEM_PROMPT + "\n\n" + json.dumps(request), cwd=folder, env=env,
+                                capture_output=True, text=True, timeout=self.timeout, check=False)
+                answer = out.read_text() if out.exists() else ""
+            except (OSError, subprocess.SubprocessError) as exc:
+                raise EngineError(f"Codex did not finish: {type(exc).__name__}.") from None
+        if done.returncode or not answer.strip():
+            raise EngineError(f"Codex returned no answer (exit {done.returncode}).")
+        return strip_fences(answer)
 
 
 class FakeEngine:
@@ -278,12 +317,30 @@ def cap_actionable(results, already_today):
     return results
 
 
-ENGINES = {"claude-code": ClaudeCodeEngine, "fake": FakeEngine}
+ENGINES = {"claude-code": ClaudeCodeEngine, "codex": CodexEngine}
+CLAUDE_MODELS = [("claude-opus-5-5", "Opus 5.5"), ("claude-sonnet-5-5", "Sonnet 5.5"),
+                 ("claude-haiku-5-5", "Haiku 5.5"), ("claude-fable-5-2", "Fable 5.2")]
+CODEX_MODELS = Path.home() / ".codex" / "models_cache.json"
 
 
-def make_engine(name, **options):
-    """The one place an engine is chosen. Add a Codex/ChatGPT engine here with the same call signature."""
+def codex_models(path=None):
+    """The models Codex itself lists for this ChatGPT account, read from its local cache."""
     try:
-        return ENGINES[name](**options)
+        models = json.loads(Path(path or CODEX_MODELS).read_text())["models"]
+        return [(m["slug"], m["display_name"]) for m in models if m.get("visibility") == "list"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def engine_options():
+    return [{"id": "claude-code", "label": "Claude",
+             "models": [{"id": i, "label": label} for i, label in CLAUDE_MODELS]},
+            {"id": "codex", "label": "ChatGPT", "models": [{"id": i, "label": label} for i, label in codex_models()]}]
+
+
+def make_engine(name, model=None, **options):
+    """The one place an engine is chosen; every engine is called as engine(request) -> str."""
+    try:
+        return ENGINES[name](model=model, **options)
     except KeyError:
         raise ValueError(f"Unknown engine {name!r}. Choose one of {', '.join(sorted(ENGINES))}.") from None

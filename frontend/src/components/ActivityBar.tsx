@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { useActivity } from '../activity';
 import { useCollectorActivity, type CollectorJob } from '../collectorActivity';
 import { time } from '../format';
+import EngineSwitch from './EngineSwitch';
 import styles from './ActivityBar.module.css';
 
 const jobStates: Record<CollectorJob['state'], string> = {
@@ -118,6 +119,7 @@ function DeskActivity() {
       </div>
       <ViewActivity />
       <div className={styles.controls} ref={controls}>
+        <EngineSwitch />
         <button type="button" className={styles.toggle} aria-expanded={open} aria-controls={open ? id : undefined}
                 aria-label="Activity details" ref={toggle} onClick={() => setOpen(v => !v)}>
           {otherRunning > 0 && <Marker busy />}
