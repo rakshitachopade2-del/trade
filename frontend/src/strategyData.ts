@@ -1,6 +1,7 @@
 import { captureQuery } from './captureLink';
 import { validCatalyst, type CatalystRow } from './catalystData';
 import type { Candle, Cohort, Setup } from './historyData';
+import { readFreshness, type Freshness } from './freshness';
 
 export type Method = 'levels' | 'overreaction';
 export interface Run {
@@ -158,6 +159,7 @@ export type Outcomes = {
 } & Record<Method, PickOutcome | null>;
 export interface LiveMoves {
   market_outliers?: Outlier[];
+  freshness?: Freshness | null;
   state: 'waiting' | 'current' | 'closed' | 'stale' | 'partial';
   as_of: string | null;
   bar_end: string | null;
@@ -489,6 +491,7 @@ export async function getLiveMoves(signal: AbortSignal, captureAt?: string | nul
   for (const row of [...v.ranked, ...(Array.isArray(v.market_outliers) ? v.market_outliers : [])]) {
     if (!validCatalyst(row.catalyst, row.symbol, observed, reviewAt)) row.catalyst = null;
   }
+  v.freshness = readFreshness(v.freshness);
   return v as unknown as LiveMoves;
 }
 

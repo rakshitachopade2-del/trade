@@ -1,0 +1,33 @@
+.block {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.block p { margin: 0; }
+.headline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.headline span { color: #e5ebf1; }
+.meta { color: var(--muted); }
+.progress { color: #b2f2d4; }
+.reason { margin-top: 4px !important; }
+.dot, .spinner { flex: none; display: block; width: 10px; height: 10px; border-radius: 50%; }
+.dot { background: currentColor; }
+.spinner { border: 2px solid #47655e; border-top-color: #b2f2d4; animation: turn .85s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+.fresh { border-left-color: #4fb487; }
+.fresh strong { color: var(--green); }
+.updating { border-left-color: #6fcfa6; }
+.updating strong { color: #b2f2d4; }
+.stale { border-left-color: #e8ba78; background: #2c2618; }
+.stale strong, .stale .reason { color: #f2cf96; }
+.failed { border-left-color: #f08b8b; background: #2e2223; }
+.failed strong, .failed .reason { color: #ffb4b4; }
+.market_closed, .not_started { border-left-color: #6b7888; }
+.market_closed strong, .not_started strong, .market_closed .reason, .not_started .reason { color: #c3ccd7; }

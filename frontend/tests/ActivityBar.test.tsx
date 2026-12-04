@@ -72,3 +72,11 @@ it('shows only page operations in replay, without a collector subscription or ke
   expect(worker).not.toHaveBeenCalled();
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
+
+it('does not show live scanner status on a frozen strategy study', () => {
+  window.history.replaceState(null, '', '/desk#strategies/overall');
+  render(<ActivityBar liveDesk />);
+  expect(screen.getByText('Historical study · frozen dataset')).toBeVisible();
+  expect(screen.queryByText('Chart scan · In progress')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Activity details' })).toHaveTextContent('1 active');
+});

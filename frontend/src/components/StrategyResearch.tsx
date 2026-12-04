@@ -29,6 +29,7 @@ import { useDeskFeed } from '../workspaceData';
 import ArchiveChart from './ArchiveChart';
 import TimeframeEvidence from './TimeframeEvidence';
 import PaperTests from './PaperTests';
+import Freshness, { FrozenStudy } from './Freshness';
 import desk from './ResearchDesk.module.css';
 import styles from './StrategyResearch.module.css';
 
@@ -458,6 +459,7 @@ function LiveRelative({ panel = 'relative' }: { panel?: 'relative' | 'moves' }) 
   const reviewedAt = candidates.find((row) => row.catalyst?.later_review)?.catalyst?.later_review?.as_of;
   return (
     <div className={styles.live}>
+      <Freshness block={d.freshness ?? null} staleAfterMinutes={12} />
       {feed.error && <p role="alert" className={desk.error}>{feed.error}</p>}
       <div className={styles.bar}>
         <strong>
@@ -934,7 +936,7 @@ export default function StrategyResearch() {
           </a>
         ))}
       </nav>
-      {view === 'paper' ? <PaperTests /> : <ArchivedStudies view={view} />}
+      {view === 'paper' ? <PaperTests /> : <><FrozenStudy /><ArchivedStudies view={view} /></>}
     </section>
   );
 }

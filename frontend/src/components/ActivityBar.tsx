@@ -62,7 +62,7 @@ function preferredJob() {
   const [panel, method] = window.location.hash.split('/');
   if (panel === '#earnings') return 'earnings';
   if (panel === '#moves') return 'news';
-  if (panel === '#strategies' && method === 'paper') return 'paper';
+  if (panel === '#strategies') return method === 'paper' ? 'paper' : null;  // Frozen studies have no live job.
   return 'charts';
 }
 
@@ -92,10 +92,12 @@ function DeskActivity() {
   }, [open]);
 
   const jobs = data?.jobs || [];
-  const job = jobs.find(job => job.id === preferred) || jobs[0];
+  const frozen = preferred === null;
+  const job = frozen ? undefined : jobs.find(job => job.id === preferred) || jobs[0];
   const otherRunning = error ? 0 : jobs.filter(j => j.id !== job?.id && j.state === 'running').length;
   let summary = 'Checking research activity…';
-  if (error) summary = 'Research status unavailable';
+  if (frozen) summary = 'Historical study · frozen dataset';
+  else if (error) summary = 'Research status unavailable';
   else if (job) {
     summary = ['unknown', 'waiting'].includes(job.state) ? job.detail : `${job.label} · ${jobStates[job.state]}`;
   }
@@ -105,12 +107,12 @@ function DeskActivity() {
     else if (job.state === 'waiting' && job.next_at) timing = 'Next scheduled ' + stamp(job.next_at);
     else if (job.finished_at) timing = resultLabel(job) + ' ' + stamp(job.finished_at);
   }
-  const warn = error || ['partial', 'stale', 'error', 'interrupted'].includes(job?.state || '');
+  const warn = !frozen && (error || ['partial', 'stale', 'error', 'interrupted'].includes(job?.state || ''));
   return (
     <div className={styles.deskRow}>
       <div className={styles.line}>
         <Marker busy={!error && job?.state === 'running'} warn={warn} />
-        <span className={styles.caption}>Live desk</span>
+        <span className={styles.caption}>{frozen ? 'Study' : 'Live desk'}</span>
         <span className={styles.text} aria-live="polite" title={summary}>{summary}</span>
         {timing && <span className={styles.timing}>{timing}</span>}
       </div>

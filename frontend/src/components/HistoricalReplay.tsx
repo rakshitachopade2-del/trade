@@ -4,6 +4,7 @@ import type { Archive, Cohort, Reveal, Scan, Setup } from '../historyData';
 import { number, safeSourceUrl, time } from '../format';
 import ArchiveChart from './ArchiveChart';
 import styles from './HistoricalReplay.module.css';
+import { FrozenStudy } from './Freshness';
 
 const displayDay = (s: string) => new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric',
@@ -147,6 +148,7 @@ export default function HistoricalReplay() {
         <label className={styles.period}>Study period<select value={cohort} onChange={(e) => setCohort(e.target.value as Cohort)}>
           <option value="november">3–21 November 2025</option><option value="october">13–24 October 2025</option></select></label>
       </div>
+      <FrozenStudy />
       <Period key={cohort} cohort={cohort}/>
     </main>
   </div>;

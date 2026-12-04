@@ -8,6 +8,7 @@ import { CatalystReview } from './CatalystReview';
 import type { Charts, Draft, Earnings, LiveCandidate } from '../workspaceData';
 import ArchiveChart from './ArchiveChart';
 import EarningsHistory from './EarningsHistory';
+import Freshness from './Freshness';
 import PlanExplanation from './PlanExplanation';
 import StrategyResearch, { MovesAndNews } from './StrategyResearch';
 import TimeframeEvidence from './TimeframeEvidence';
@@ -244,6 +245,16 @@ function EmptyChartMessage({ scan, afterCutoff }: { scan: Charts; afterCutoff: b
       </>
     );
   }
+  // Any live state can sit on top of a failed scan, e.g. not started today after yesterday's failure.
+  const priced = scan.freshness?.coverage;
+  if (priced && scan.bar_end && priced.done < 0.8 * priced.total) {
+    return (
+      <>
+        <h3>Scan failed: {priced.done} of {priced.total} stocks priced at {time(scan.bar_end)}</h3>
+        <p>Shortlist unavailable. This is a collection failure, not a scan with no setups.</p>
+      </>
+    );
+  }
   if (scan.screened === 0) {
     const warming = (scan.state === 'current' || scan.state === 'partial') &&
       Object.values(scan.coverage).includes('warming_up');
@@ -290,6 +301,7 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
       )}
       {reviewPin !== null ? <p>Evidence cutoff {time(reviewPin, true)} IST</p> :
         reviewedAt && d?.as_of && <p><a href={captureLink(d.as_of, 'charts', reviewedAt)}>Link to this review</a></p>}
+      {d && <Freshness block={d.freshness ?? null} staleAfterMinutes={12} />}
       {d && feed.error && <p role="alert" className={styles.error}>{feed.error}</p>}
       {!d ? (
         <LoadState error={feed.error} />
@@ -440,6 +452,7 @@ function EarningsPanel() {
   return (
     <section aria-label="Quarterly results">
       <SectionTitle title="Quarterly results brief" refreshLabel="Reload saved brief" {...feed} />
+      {d && <Freshness block={d.freshness ?? null} />}
       {d && feed.error && <p role="alert" className={styles.error}>{feed.error}</p>}
       {!d ? (
         <LoadState error={feed.error} />
@@ -585,6 +598,7 @@ function AlertsPanel({ feed, draft }: { feed: AlertFeed; draft: Draft | null }) 
   return (
     <section aria-label="Watch levels and alerts">
       <SectionTitle title="Watch levels & alerts" {...feed} />
+      {d && <Freshness block={d.freshness ?? null} staleAfterMinutes={12} />}
       {d && feed.error && <p role="alert" className={styles.error}>{feed.error}</p>}
       {!d ? (
         <LoadState error={feed.error} />

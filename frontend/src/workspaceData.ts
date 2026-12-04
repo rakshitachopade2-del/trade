@@ -3,6 +3,7 @@ import { captureQuery } from './captureLink';
 import { validCatalyst, type CatalystRow } from './catalystData';
 import type { Candle } from './historyData';
 import { validContext, type Timeframe } from './strategyData';
+import { readFreshness, type Freshness } from './freshness';
 
 export type Direction = 'support' | 'resistance';
 export interface LiveCandidate extends CatalystRow {
@@ -39,6 +40,7 @@ export interface Charts {
   coverage: Record<string, string>;
   ranked: LiveCandidate[];
   message: string;
+  freshness?: Freshness | null;
 }
 export interface Earnings {
   status: 'ready' | 'partial' | 'unavailable' | 'not_run' | 'stale';
@@ -47,6 +49,7 @@ export interface Earnings {
   window_end: string;
   last_success_at: string | null;
   rule_version: string;
+  freshness?: Freshness | null;
   universe_count: number | null;
   universe_as_of: string | null;
   message: string;
@@ -87,6 +90,7 @@ export interface Level {
 export interface Alerts {
   levels: Level[];
   rule_version: string;
+  freshness?: Freshness | null;
   events: {
     id: number;
     symbol: string;
@@ -177,6 +181,7 @@ export async function getCharts(signal: AbortSignal, captureAt?: string | null, 
       throw invalid();
     if (!validCatalyst(item.catalyst, item.symbol, asOf, reviewAt)) item.catalyst = null;
   }
+  v.freshness = readFreshness(v.freshness);
   return v as unknown as Charts;
 }
 export async function getEarnings(signal: AbortSignal): Promise<Earnings> {
@@ -248,6 +253,7 @@ export async function getEarnings(signal: AbortSignal): Promise<Earnings> {
     )
       throw invalid();
   }
+  v.freshness = readFreshness(v.freshness);
   return v as unknown as Earnings;
 }
 export async function getAlerts(signal: AbortSignal): Promise<Alerts> {
@@ -274,6 +280,7 @@ export async function getAlerts(signal: AbortSignal): Promise<Alerts> {
     )
   )
     throw invalid();
+  v.freshness = readFreshness(v.freshness);
   return v as unknown as Alerts;
 }
 export async function changeLevel(level: Draft | number) {

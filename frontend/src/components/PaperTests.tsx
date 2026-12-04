@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { dateLabel, number, signed, time } from '../format';
 import { useArchiveRequest } from '../historyData';
+import { readFreshness, type Freshness as Block } from '../freshness';
+import Freshness from './Freshness';
 import desk from './ResearchDesk.module.css';
 import research from './StrategyResearch.module.css';
 import styles from './PaperTests.module.css';
@@ -42,6 +44,7 @@ interface Report {
   started_at: string | null;
   as_of: string | null;
   cohorts: { prospective: Cohort; retrospective: Cohort };
+  freshness: Block | null;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
@@ -75,7 +78,8 @@ async function getReport(signal: AbortSignal): Promise<Report> {
       !isObject(v.cohorts) || !validCohort(v.cohorts.prospective) || !validCohort(v.cohorts.retrospective))
     throw new Error('The local paper test report contains incomplete measurements.');
   return { protocol_version: v.protocol_version, started_at: v.started_at as string | null,
-    as_of: v.as_of as string | null, cohorts: { prospective: v.cohorts.prospective, retrospective: v.cohorts.retrospective } };
+    as_of: v.as_of as string | null, cohorts: { prospective: v.cohorts.prospective, retrospective: v.cohorts.retrospective },
+    freshness: readFreshness(v.freshness) };
 }
 
 const newsLabels: Record<string, string> = {
@@ -170,6 +174,7 @@ export default function PaperTests() {
       {error && <p role="alert" className={desk.error}>{error}</p>}
       {!result && !error && <p role="status">Loading the local paper test report…</p>}
       {result && <>
+        <Freshness block={result.freshness} staleAfterMinutes={12} />
         <p className={styles.stamp}>{result.as_of ? 'Updated ' + time(result.as_of, true) + ' IST' : 'Awaiting the first saved report'}
           {result.started_at && ' · Protocol started ' + time(result.started_at, true) + ' IST'} · {result.protocol_version}</p>
         <details className={styles.rules}>
