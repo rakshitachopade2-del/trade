@@ -40,6 +40,7 @@ def dated_cash_master(symbols):
 
 class ScannerTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.object(job, "ensure_sector_roster", return_value=True))
         self.temp = self.enterContext(tempfile.TemporaryDirectory())
         self.path = Path(self.temp) / "capture.sqlite"
         self.actions = {"status": "checked", "source": "synthetic", "observed_at": OPEN.isoformat(), "symbols": []}

@@ -7,8 +7,9 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, StrictBool
 
-from ..freshness import intraday
-from ..loader import IST
+from ..freshness import INTRADAY_STALE, intraday
+from ..loader import IST, parse_timestamp
+from ..session_cutoff import collection_deadline
 from ..workspace_alerts import local_write
 from . import agent, ledger
 from . import evidence as ev
@@ -30,7 +31,12 @@ def read_today(db, session):
 
 FAILED_RUNS = {"scanner_failed": "Scanner failed: the latest chart scan priced too few stocks to look for ideas.",
                "error": "The ideas cycle stopped with an error.",
+               "expired": "The session ended or the price data expired during the ideas check.",
                "no_scan_today": "No chart scan has been saved today, so no candidates could be checked."}
+
+
+def last_completed(db):
+    return db.execute("SELECT * FROM runs WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT 1").fetchone()
 
 
 def activity_status(now, db=None):
@@ -42,24 +48,42 @@ def activity_status(now, db=None):
             with ledger.read_only() as owned:
                 return activity_status(now, owned) if owned is not None else result
         run = db.execute("SELECT * FROM runs ORDER BY id DESC LIMIT 1").fetchone()
+        if run is not None and run["finished_at"] is None:
+            prior = last_completed(db)
+            if prior:
+                result["last_published_at"] = prior["finished_at"]
     except (sqlite3.Error, OSError, ValueError):
         return {**result, "state": "error", "message": "The saved trade ideas status could not be read."}
     if run is None:
         return result
     if run["started_at"][:10] != now.date().isoformat():
         return {**result, "state": "stale", "message": "The latest ideas cycle is from an earlier day.",
-                "last_published_at": run["finished_at"]}
+                "last_published_at": run["finished_at"] or result["last_published_at"]}
     if run["finished_at"] is None:
+        if now >= min(collection_deadline(now), parse_timestamp(run["started_at"]) + INTRADAY_STALE):
+            return {**result, "state": "interrupted", "message": "The last ideas check did not finish."}
         return {**result, "state": "running", "message": "Ideas cycle in progress.", "started_at": run["started_at"]}
     if run["status"] in FAILED_RUNS:
         return {**result, "state": "error", "message": FAILED_RUNS[run["status"]], "last_published_at": run["finished_at"]}
+    if run["data_cutoff"] and now > parse_timestamp(run["data_cutoff"]) + INTRADAY_STALE:
+        return {**result, "state": "stale", "message": "Ideas use older prices. Reanalyze when you need a new check.",
+                "last_published_at": run["finished_at"]}
+    if loads(run["errors"]):
+        return {**result, "state": "partial", "message": "Some ideas could not be analyzed.",
+                "last_published_at": run["finished_at"]}
     return {**result, "state": "complete", "last_published_at": run["finished_at"],
             "message": f"Ideas cycle complete: {run['candidates']} candidates, {run['ai_calls']} analysed."}
 
 
 def ideas_freshness(run, now, worker):
     block = intraday(now, cutoff=run["data_cutoff"] if run else None, finished=run["finished_at"] if run else None,
-                     worker=worker, label="Ideas cycle", start_hint="It runs after each chart scan.")
+                     worker=worker, label="Ideas check", start_hint="Choose Reanalyze to run it.")
+    block["next_expected"] = None
+    if block["state"] == "stale":
+        block["reason"] = ("Checking the latest saved prices." if worker.get("state") == "running" else
+                           "These ideas use older prices. Choose Reanalyze for a new check.")
+    if block["state"] == "not_started":
+        block["reason"] = "Ideas run on demand. Choose Reanalyze once today's chart scan is available."
     if run and run["status"] in FAILED_RUNS and run["started_at"][:10] == now.date().isoformat() \
             and block["state"] not in ("market_closed", "updating"):
         block = {**block, "state": "failed", "reason": FAILED_RUNS[run["status"]]}
@@ -118,10 +142,11 @@ def ideas_today():
                         "today": {"candidates": 0, "analysed": 0, "reused": 0, "ideas": 0},
                         "freshness": ideas_freshness(None, now, activity_status(now, db))}
             run, analyses, ideas = read_today(db, session)
+            shown = last_completed(db) if run is not None and run["finished_at"] is None else run
             return {
                 "session": session, "ai_enabled": ledger.ai_enabled(db), "playbook_version": agent.PLAYBOOK_VERSION,
                 "engine": engine, "model": model, "today": today_counts(db, session),
-                "freshness": ideas_freshness(run, now, activity_status(now, db)),
+                "freshness": ideas_freshness(shown, now, activity_status(now, db)),
                 "run": {**dict(run), "errors": loads(run["errors"]), "detail": loads(run["detail"])} if run else None,
                 "analyses": [analysis_view(db, a) for a in analyses],
                 # Live ideas: no outcome is revealed while the idea can still play out.
@@ -172,7 +197,7 @@ def ideas_settings_read():
 
 @router.post("/settings", dependencies=[Depends(local_write)])
 def ideas_settings(body: AiSetting):
-    """The owner's consent for background AI analysis (off until switched on) and the engine and model to use."""
+    """The owner's engine preferences. An AI run also needs a separate explicit request."""
     options = {e["id"]: {m["id"] for m in e["models"]} for e in agent.engine_options()}
     if body.engine is not None and body.engine not in options:
         raise HTTPException(422, detail="Choose Claude or ChatGPT.")

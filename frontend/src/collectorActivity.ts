@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { statusChanged } from './analysis';
 
 const jobs = { charts: 'Chart scan', earnings: 'Quarterly brief', news: 'News & filings', paper: 'Paper tests', ideas: 'Trade ideas' } as const;
 const states = ['waiting', 'running', 'complete', 'partial', 'error', 'interrupted', 'stale', 'unknown'] as const;
@@ -89,10 +90,16 @@ export function useCollectorActivity() {
       if (document.hidden) stop();
       else void read();
     }
+    function checkNow() {
+      stop();
+      void read();
+    }
+    window.addEventListener(statusChanged, checkNow);
     document.addEventListener('visibilitychange', visibilityChanged);
     void read();
     return () => {
       stop();
+      window.removeEventListener(statusChanged, checkNow);
       document.removeEventListener('visibilitychange', visibilityChanged);
     };
   }, []);

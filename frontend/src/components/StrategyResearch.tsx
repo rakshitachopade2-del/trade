@@ -18,18 +18,20 @@ import type {
   Candidate,
   Catalogue,
   Method,
+  LiveMoves,
   Outlier,
   OutlierPriceChart,
   Run,
   StrategyScan,
   TrialMethod,
 } from '../strategyData';
-import { CatalystReview } from './CatalystReview';
+import { CatalystReview, NewsSummary } from './CatalystReview';
 import { useDeskFeed } from '../workspaceData';
 import ArchiveChart from './ArchiveChart';
 import TimeframeEvidence from './TimeframeEvidence';
 import PaperTests from './PaperTests';
-import Freshness, { FrozenStudy } from './Freshness';
+import { PriceControls } from './AnalysisPanel';
+import { FrozenStudy } from './Freshness';
 import desk from './ResearchDesk.module.css';
 import styles from './StrategyResearch.module.css';
 
@@ -340,42 +342,54 @@ function LargeMoves({
   rows,
   basis,
   missing = false,
+  comparison,
   run,
   asOf,
 }: {
   rows?: Outlier[];
   basis: string;
   missing?: boolean;
+  comparison?: 'sector' | 'market';
   run?: Run;
   asOf?: string;
 }) {
   const [symbol, setSymbol] = useState('');
+  const [newsSymbol, setNewsSymbol] = useState('');
   const selected = rows?.find((r) => r.symbol === symbol);
-  const heading = run ? 'Large moves before the level filter' : 'Largest moves versus Nifty';
+  const heading = run ? 'Large moves before the level filter' : comparison === 'sector'
+    ? 'Largest moves versus sector' : 'Largest moves versus Nifty';
   return (
     <section className={styles.outliers} aria-label={heading}>
       <h4>{heading}</h4>
       <p>
-        Up to five stocks with a 30-minute return at least 1 percentage point above or below {basis}.
+        Up to five stocks at least 1 percentage point (pp) above or below {basis} over 30 minutes.
       </p>
       {rows === undefined || missing ? (
         <p>The comparison is unavailable for this scan.</p>
       ) : rows.length ? (
-        <table className={styles.table}>
+        <table className={styles.table + (comparison ? ' ' + styles.movers : '')}>
           <thead>
             <tr>
               <th scope="col">Stock</th>
               <th scope="col">Stock move</th>
-              <th scope="col">Reference</th>
-              <th scope="col">Difference</th>
+              {comparison ? <>
+                <th scope="col" className={comparison === 'sector' ? styles.focus : undefined}>Gap vs sector</th>
+                <th scope="col" className={comparison === 'market' ? styles.focus : undefined}>Gap vs Nifty</th>
+                <th scope="col" className={styles.newsColumn}>News &amp; filings</th>
+              </> : <><th scope="col">Reference</th><th scope="col">Difference</th></>}
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.map((row, index) => (
               <Fragment key={row.symbol}>
-                <tr>
+                <tr className={comparison ? styles.mover : undefined}>
                   <th scope="row">
-                    {row.symbol}
+                    {comparison && <span className={styles.position} aria-label={'Rank ' + (index + 1)}>{index + 1}</span>}
+                    <strong>{row.symbol}</strong>
+                    {comparison && <small>{row.sector ?? 'Sector unavailable'}
+                      {row.sector_return_pct != null
+                        ? ' · ' + row.sector_peer_count + ' peers averaged ' + signed(row.sector_return_pct)
+                        : row.sector ? ' · Too few peers' : ''}</small>}
                     {((run && asOf) || (row.bars && row.bars.length > 0)) && (
                       <button
                         type="button"
@@ -408,14 +422,29 @@ function LargeMoves({
                       </small>
                     )}
                   </th>
-                  <td>{signed(row.stock_return_pct)}</td>
-                  <td>{signed(row.benchmark_return_pct)}</td>
-                  <td>{signed(row.excess_pp, ' pp')}</td>
+                  <td data-heading="Stock move">{signed(row.stock_return_pct)}</td>
+                  {comparison ? <>
+                    <td data-heading="Gap vs sector" className={comparison === 'sector' ? styles.focus : undefined}>
+                      {row.sector_excess_pp == null ? '—' : signed(row.sector_excess_pp, ' pp')}
+                    </td>
+                    <td data-heading="Gap vs Nifty" className={comparison === 'market' ? styles.focus : undefined}>
+                      {row.excess_pp == null ? '—' : signed(row.excess_pp, ' pp')}
+                    </td>
+                    <td className={styles.newsColumn}>
+                      {row.catalyst ? <button type="button" className={styles.newsButton}
+                        aria-expanded={newsSymbol === row.symbol}
+                        aria-label={'News for ' + row.symbol}
+                        onClick={() => setNewsSymbol(newsSymbol === row.symbol ? '' : row.symbol)}>
+                        <NewsSummary catalyst={row.catalyst} />
+                      </button> : 'News check unavailable'}
+                    </td>
+                  </> : <><td>{signed(row.benchmark_return_pct)}</td><td>{signed(row.excess_pp, ' pp')}</td></>}
                 </tr>
-                {!run && (
+                {!run && (!comparison || newsSymbol === row.symbol || symbol === row.symbol) && (
                   <tr>
-                    <td colSpan={4}>
-                      <CatalystReview catalyst={row.catalyst} stockReturnPct={row.stock_return_pct} />
+                    <td colSpan={comparison ? 5 : 4}>
+                      {(!comparison || newsSymbol === row.symbol) &&
+                        <CatalystReview catalyst={row.catalyst} stockReturnPct={row.stock_return_pct} />}
                       {row.symbol === symbol && row.bars?.length ? (
                         <PriceContext chart={{
                           symbol: row.symbol,
@@ -441,6 +470,39 @@ function LargeMoves({
     </section>
   );
 }
+function RankedMoves({ scan }: { scan: LiveMoves }) {
+  const [preference, setPreference] = useState<'sector' | 'market'>('sector');
+  const coverage = scan.sector_coverage;
+  const market = scan.market.status === 'observed';
+  if (!coverage) return <LargeMoves rows={scan.market_outliers} basis={scan.market.name} missing={!market} />;
+  const sectors = coverage.compared > 0 && coverage.status !== 'unavailable';
+  const sectorFirst = sectors && (!market || preference === 'sector');
+  const source = safeSourceUrl(coverage.source_url);
+  return <>
+    <div className={styles.compare}>
+      <div role="group" aria-label="Rank large moves by" className={styles.switcher}>
+        <button aria-pressed={sectorFirst} disabled={!sectors} onClick={() => setPreference('sector')}>Sector</button>
+        <button aria-pressed={!sectorFirst && market} disabled={!market} onClick={() => setPreference('market')}>Nifty 50</button>
+      </div>
+      <span>{sectors ? coverage.compared + ' of ' + coverage.total + ' stocks compared with peers'
+        : coverage.message + (market ? ' Showing Nifty instead.' : '')}</span>
+      <details className={styles.help}>
+        <summary>How to read the gaps</summary>
+        <p>Subtract the average move of other stocks in the same broad sector from the stock’s move.
+          Each peer counts equally. A stock up 3% when its peers are up 1% has a gap of +2 pp.
+          We need at least three other stocks with complete data. A dash means the comparison is unavailable.</p>
+        <p>The biggest gaps in either direction appear first. Switching to Nifty ranks the stocks against the index.
+          A large gap alone does not predict a reversal.</p>
+        <p>{source && <a href={source} rel="noreferrer" target="_blank">Nifty 500 sector classifications</a>}
+          {coverage.as_of && ' · Checked ' + time(coverage.as_of, true) + ' IST'} · {coverage.rule_version}</p>
+      </details>
+    </div>
+    <LargeMoves comparison={sectorFirst ? 'sector' : 'market'} missing={!sectors && !market}
+      rows={sectorFirst ? scan.sector_outliers : scan.market_outliers}
+      basis={sectorFirst ? 'the average of their sector peers' : scan.market.name} />
+  </>;
+}
+
 function LiveRelative({ panel = 'relative' }: { panel?: 'relative' | 'moves' }) {
   const pin = pinnedCapture();
   const reviewPin = pin !== null ? pinnedReview() : null;
@@ -455,45 +517,28 @@ function LiveRelative({ panel = 'relative' }: { panel?: 'relative' | 'moves' }) 
       </>
     );
   const d = feed.data;
-  const candidates = [...d.ranked, ...(d.market_outliers ?? [])];
+  const candidates = [...d.ranked, ...(d.sector_outliers ?? []), ...(d.market_outliers ?? [])];
   const reviewedAt = candidates.find((row) => row.catalyst?.later_review)?.catalyst?.later_review?.as_of;
   return (
     <div className={styles.live}>
-      <Freshness block={d.freshness ?? null} staleAfterMinutes={12} />
+      {pin === null && <PriceControls view="moves" block={d.freshness} reload={feed.refresh} />}
       {feed.error && <p role="alert" className={desk.error}>{feed.error}</p>}
-      <div className={styles.bar}>
-        <strong>
-          {feed.error ? 'Last loaded scan' : pin !== null
-            ? 'Pinned capture'
-            : {
-                waiting: 'Awaiting capture',
-                current: 'Current scan',
-                closed: 'Session closed',
-                partial: 'Partial coverage',
-                stale: 'Stale scan',
-              }[d.state]}
-        </strong>
+      {pin !== null && <div className={styles.bar}>
+        <strong>Pinned capture</strong> <span>Requested cutoff {time(pin, true)} IST · {returnLink}</span>
         <button className={desk.refresh} onClick={feed.refresh} disabled={feed.busy}>
-          {reviewPin !== null ? 'Reload saved review' : pin !== null ? 'Refresh later evidence' : 'Refresh live data'}
+          {reviewPin !== null ? 'Reload saved review' : 'Check later evidence'}
         </button>
-      </div>
-      {pin !== null ? (
-        <p>
-          Requested cutoff {time(pin, true)} IST · {returnLink}
-        </p>
-      ) : (
-        d.as_of && <a href={captureLink(d.as_of, panel)}>Link to this scan</a>
-      )}
-      {reviewPin !== null ? <p>Evidence cutoff {time(reviewPin, true)} IST</p> :
-        reviewedAt && d.as_of && <p><a href={captureLink(d.as_of, panel, reviewedAt)}>Link to this review</a></p>}
-      <p>{d.message}</p>
-      {d.as_of && (
-        <p>
-          Scan {time(d.as_of, true)} IST · {d.peer_universe_size} stocks measured ·{' '}
-          {d.market.name} 30-minute move <strong>{signed(d.market.return_pct)}</strong>
-        </p>
-      )}
-      <LargeMoves rows={d.market_outliers} basis={d.market.name} missing={d.market.status === 'unknown'} />
+      </div>}
+      {(pin !== null || !d.freshness || d.state === 'waiting' || d.state === 'partial') && <p>{d.message}</p>}
+      {d.as_of && <div className={styles.scanLine}>
+        {d.bar_end && <strong>{time(new Date(Date.parse(d.bar_end) - 30 * 60_000).toISOString())}–{time(d.bar_end)} IST</strong>}
+        <span>{d.peer_universe_size} stocks measured</span>
+        <span>{d.market.name} 30-minute move <strong>{signed(d.market.return_pct)}</strong></span>
+        {pin === null && <a href={captureLink(d.as_of, panel)}>Link to this scan</a>}
+        {reviewPin !== null ? <span>Evidence cutoff {time(reviewPin, true)} IST</span> :
+          reviewedAt && <a href={captureLink(d.as_of, panel, reviewedAt)}>Link to this review</a>}
+      </div>}
+      <RankedMoves scan={d} />
       {d.state === 'waiting' && (
         <p><a href="/desk#charts">Open the chart scanner</a> to collect market data.</p>
       )}
@@ -524,7 +569,7 @@ export function MovesAndNews() {
     <section className={styles.strategy} aria-label="Live moves and news">
       <div className={styles.intro}>
         <h2>Live moves &amp; news</h2>
-        <p>Read the stock move and its news note, then open the chart for a closer look.</p>
+        <p>Compare each stock with its peers, then check the news and chart behind the move.</p>
       </div>
       <LiveRelative panel="moves" />
     </section>

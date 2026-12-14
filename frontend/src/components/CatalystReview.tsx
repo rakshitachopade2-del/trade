@@ -123,6 +123,17 @@ function AssessmentDetails({
   );
 }
 
+export function NewsSummary({ catalyst }: { catalyst?: Catalyst | null }) {
+  if (!catalyst) return <>News check unavailable</>;
+  const latest = catalyst.later_review ?? catalyst;
+  const context = validNewsContext(latest.news_context, catalyst.later_review?.as_of ?? catalyst.observed_at)
+    ? latest.news_context : null;
+  const coverage = { complete: 'Feeds checked', partial: 'Partial coverage', unavailable: 'Coverage unavailable' };
+  return <>{context?.label ?? assessmentLabels[latest.status]}
+    <small>{coverage[latest.coverage_status]}{context?.impact && context.impact !== 'Unknown' && ' · ' + context.impact}</small>
+  </>;
+}
+
 export function CatalystReview({ catalyst, stockReturnPct }: {
   catalyst?: Catalyst | null;
   stockReturnPct?: number | null;

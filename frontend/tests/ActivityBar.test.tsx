@@ -35,7 +35,7 @@ it('keeps background analysis and page requests independently visible', () => {
     last: { label: 'Quarterly brief', outcome: 'success', finishedAt: now } });
   rerender(<ActivityBar liveDesk />);
   expect(screen.getByText('Chart scan · In progress')).toBeVisible();
-  expect(screen.getByText(/Quarterly brief complete · 10:05:00 IST/)).toBeVisible();
+  expect(screen.getByText(/Quarterly brief loaded · 10:05:00 IST/)).toBeVisible();
   const trigger = screen.getByRole('button', { name: 'Activity details' });
   fireEvent.click(trigger);
   const details = screen.getByRole('region', { name: 'Collection activity' });

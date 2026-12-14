@@ -27,7 +27,6 @@ FIRST_BAR = time(9, 20)
 CADENCE = timedelta(minutes=5)
 INTRADAY_STALE = timedelta(minutes=12)
 MIN_COVERAGE = 0.8
-BRIEF_AT, BRIEF_STALE_AFTER = time(6, 0), time(7, 30)
 # A stock with one of these statuses received no usable price in the scan.
 UNPRICED = {"cycle_deadline", "price_request_failed", "missing_current_bars"}
 
@@ -144,29 +143,24 @@ def intraday(now, *, cutoff, finished, worker, coverage=None, label="Chart scan"
 
 
 def daily_brief(now, *, finished, status, worker):
-    """The quarterly brief runs once daily at 06:00 IST, independent of market hours."""
+    """A brief covers its own date. Only explicit one-time alarms predict the next check."""
     now = now.astimezone(IST)
     finished = stamp(finished)
     worker = worker or {}
     running = worker.get("state") == "running"
-    today_run = datetime.combine(now.date(), BRIEF_AT, IST)
-    next_expected = today_run if now < today_run else today_run + timedelta(days=1)
+    next_expected = stamp(worker.get("next_at"))
     common = dict(cutoff=finished, started=stamp(worker.get("started_at")) if running else None,
                   finished=finished, next_expected=next_expected)
-    if worker.get("state") == "error":
+    if worker.get("state") in {"error", "interrupted"} and status != "unavailable":
         return block("failed", "The quarterly brief stopped with an error.", **common)
+    if running:
+        return block("updating", "Checking the exchange calendar and filings.", **common)
     if finished is None:
-        if running:
-            return block("updating", "The first quarterly brief is running.", **common)
-        return block("not_started", "The quarterly brief has not run yet. It runs daily at 06:00.", **common)
+        return block("not_started", "The quarterly brief has not run yet.", **common)
     if status == "unavailable":
         return block("failed", f"Every source failed at {hm(finished)} on {day_label(finished)}.", **common)
-    if now.time() >= BRIEF_STALE_AFTER and finished < today_run:
-        note = " A new run is in progress." if running else ""
-        return block("stale", f"Today's 06:00 brief has not completed. Showing {day_label(finished)} "
-                              f"{hm(finished)}.{note}", **common)
-    if running:
-        return block("updating", f"Updating. Showing the brief from {hm(finished)}.", **common)
+    if finished.date() != now.date():
+        return block("stale", f"Showing the brief from {day_label(finished)} at {hm(finished)} IST.", **common)
     return block("fresh", None, **common)
 
 
@@ -188,22 +182,37 @@ def chart_freshness(scan, now):
     from .kite_capture_data import DATABASE
     from .workspace_activity import job_status
 
-    return intraday(now, cutoff=scan.get("bar_end"), finished=scan.get("as_of"),
-                    worker=job_status(DATABASE, "charts", now), coverage=scan_coverage(scan))
+    worker = job_status(DATABASE, "charts", now)
+    finished = scan.get("as_of")
+    if finished and worker.get("review_of") == finished:
+        finished = worker["last_published_at"]
+    result = intraday(now, cutoff=scan.get("bar_end"), finished=finished, worker=worker, coverage=scan_coverage(scan))
+    if not worker.get("next_at") and result["state"] in {"fresh", "updating", "stale"}:
+        result["next_expected"] = None
+    return result
 
 
 def brief_freshness(brief, now):
+    from .brief_schedule import pending_time
     from .exchange_brief import database
     from .workspace_activity import job_status
 
-    return daily_brief(now, finished=brief.get("as_of"), status=brief.get("status"),
-                       worker=job_status(database(), "earnings", now))
+    worker = job_status(database(), "earnings", now)
+    worker["next_at"] = pending_time(now)
+    return daily_brief(now, finished=brief.get("as_of"), status=brief.get("status"), worker=worker)
 
 
 def paper_freshness(report, now):
+    from .kite_capture_data import DATABASE
     from .paper_trial import LEDGER
-    from .workspace_activity import research_status
+    from .workspace_activity import research_status, saved_result
 
-    return intraday(now, cutoff=report.get("as_of"), finished=report.get("as_of"),
-                    worker=research_status(LEDGER, "paper", now), label="Paper test",
-                    start_hint="It starts with the chart scanner.")
+    # A frequent ledger check can only evaluate prices through its latest captured candle.
+    finished = report.get("as_of")
+    capture = saved_result(DATABASE, "charts", stamp(finished)) if finished else None
+    worker = research_status(LEDGER, "paper", now)
+    result = intraday(now, cutoff=capture[1] if capture else None, finished=finished, worker=worker,
+                      label="Paper test", start_hint="It starts with the chart scanner.")
+    if not worker.get("next_at") and result["state"] in {"fresh", "updating", "stale"}:
+        result["next_expected"] = None
+    return result

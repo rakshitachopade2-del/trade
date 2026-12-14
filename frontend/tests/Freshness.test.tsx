@@ -133,6 +133,7 @@ describe('chart shortlist with freshness', () => {
     window.history.replaceState({}, '', '/desk#charts');
     await act(async () => { render(<ResearchDesk />); });
     expect(block()).toHaveAccessibleName('Data freshness: Not started');
+    expect(screen.getByRole('button', { name: 'Open scanner login' })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Scan failed: 0 of 218 stocks priced at 15:10' })).toBeVisible();
   });
 });

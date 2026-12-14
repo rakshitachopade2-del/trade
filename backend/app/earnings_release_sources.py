@@ -29,10 +29,10 @@ def private_dir(path):
 
 
 @contextmanager
-def locked(path):
+def locked(path, *, wait=True):
     with path.open("a+b") as lock:
         os.fchmod(lock.fileno(), 0o600)
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        fcntl.flock(lock, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
         yield
 
 

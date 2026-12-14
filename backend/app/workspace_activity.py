@@ -158,6 +158,15 @@ def job_status(store, job, now):
             if published > now:
                 raise ValueError("Future publication")
             result["last_published_at"] = stamp
+            if job == "charts":
+                from .live_scanner import read_row
+
+                review = read_row(store, "manual_chart_review", """
+                    SELECT finished_at FROM manual_chart_review WHERE source_as_of=? AND finished_at<=?""",
+                    (stamp, now.isoformat(timespec="microseconds")))
+                if review:
+                    result["review_of"] = stamp
+                    result["last_published_at"] = review[0]
             stale = (now >= parse_timestamp(reference) + INTERVAL if job == "charts"
                      else reference != now.date().isoformat())
             if stale:
@@ -275,14 +284,26 @@ def research_status(store, job, now):
 
 @router.get("/activity")
 def workspace_activity():
+    from .brief_schedule import schedule_status
     from .exchange_brief import database
     from .ideas.routes import activity_status as ideas_status
     from .paper_trial import LEDGER
 
     now = datetime.now(IST)
     earnings = database()
-    return dict(as_of=now.isoformat(), jobs={"charts": job_status(DATABASE, "charts", now),
-                                             "earnings": job_status(earnings, "earnings", now),
-                                             "news": research_status(earnings, "news", now),
-                                             "paper": research_status(LEDGER, "paper", now),
-                                             "ideas": ideas_status(now)})
+    brief = job_status(earnings, "earnings", now)
+    news = research_status(earnings, "news", now)
+    alarm = schedule_status(now)
+    if alarm["state"] == "scheduled":
+        brief["next_at"] = alarm["scheduled_at"]
+        # A live scanner can have an earlier news review than the optional alarm.
+        if alarm["include_news"] and (not news["next_at"] or
+                                      parse_timestamp(alarm["scheduled_at"]) < parse_timestamp(news["next_at"])):
+            news["next_at"] = alarm["scheduled_at"]
+    return dict(as_of=now.isoformat(), jobs={
+        "charts": job_status(DATABASE, "charts", now),
+        "earnings": brief,
+        "news": news,
+        "paper": research_status(LEDGER, "paper", now),
+        "ideas": ideas_status(now),
+    })

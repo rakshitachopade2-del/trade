@@ -134,15 +134,13 @@ def save_inputs(db, symbol, token, seen, rows):
     db.executemany("INSERT INTO scan_candle_versions VALUES (?,?,?,?,?,?,?,?,?,?,?)", changed)
 
 
-def save_scan(path, cutoff, received, previous, membership_seen, coverage, candidates, prices, receipts, actions,
-              input_batches=None, previous_evidence=None, market_context=None, prior_levels=None, reference_batches=None,
-              replay_origin=None):
-    from .workspace_alerts import process_scan
-
+def assemble_snapshot(cutoff, received, previous, membership_seen, coverage, candidates, receipts, actions,
+                      input_batches=None, previous_evidence=None, market_context=None, prior_levels=None,
+                      replay_origin=None):
+    """Use identical rules for a captured round and an on-demand review of its saved inputs."""
     if (membership_seen > received or parse_timestamp(actions["observed_at"]) > received
             or (previous_evidence and parse_timestamp(previous_evidence["available_at"]) > received)
             or received.date() != cutoff.date() or cutoff > received
-            or any(parse_timestamp(seen) > received for _, seen, _ in (reference_batches or {}).values())
             or any(parse_timestamp(t) > received for t in receipts.values())):
         raise ValueError("Scan cannot publish before all inputs are available.")
     candidates.sort(key=chart_priority)
@@ -180,6 +178,30 @@ def save_scan(path, cutoff, received, previous, membership_seen, coverage, candi
                    bars=chart_bars(today, receipts[symbol]), previous_session=previous.isoformat())
     input_as_of = parse_timestamp(replay_origin["source_as_of"]) if replay_origin else received
     add_filing_context(outliers, input_as_of, read_brief)
+    return snapshot, ranked
+
+
+def add_chart_context(db, snapshot, batches, cutoff, input_as_of):
+    relative = snapshot["relative_moves"]
+    displayed = snapshot["ranked"] + relative["ranked"] + relative["market_outliers"]
+    shown = {c["symbol"] for c in displayed}
+    context = live_chart_context(db, shown, batches or {}, snapshot["previous_session_evidence"], cutoff, input_as_of)
+    for row in displayed:
+        if row["symbol"] in context:
+            row["timeframes"] = context[row["symbol"]]
+
+
+def save_scan(path, cutoff, received, previous, membership_seen, coverage, candidates, prices, receipts, actions,
+              input_batches=None, previous_evidence=None, market_context=None, prior_levels=None, reference_batches=None,
+              replay_origin=None):
+    from .workspace_alerts import process_scan
+
+    if any(parse_timestamp(seen) > received for _, seen, _ in (reference_batches or {}).values()):
+        raise ValueError("Scan cannot publish before all inputs are available.")
+    snapshot, ranked = assemble_snapshot(cutoff, received, previous, membership_seen, coverage, candidates, receipts,
+                                         actions, input_batches, previous_evidence, market_context, prior_levels,
+                                         replay_origin)
+    input_as_of = parse_timestamp(replay_origin["source_as_of"]) if replay_origin else received
     freshness = live_state(snapshot, received)["state"]
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
@@ -208,12 +230,7 @@ def save_scan(path, cutoff, received, previous, membership_seen, coverage, candi
         if actions["status"] == "checked":
             db.execute("INSERT OR IGNORE INTO context_exdates VALUES (?,?,?)",
                        (cutoff.date().isoformat(), actions["observed_at"], json.dumps(actions["symbols"])))
-        displayed = snapshot["ranked"] + snapshot["relative_moves"]["ranked"] + outliers
-        shown = {c["symbol"] for c in displayed}
-        context = live_chart_context(db, shown, input_batches or {}, previous_evidence, cutoff, input_as_of)
-        for row in displayed:
-            if row["symbol"] in context:
-                row["timeframes"] = context[row["symbol"]]
+        add_chart_context(db, snapshot, input_batches, cutoff, input_as_of)
         fields = (snapshot["as_of"], snapshot["bar_end"], json.dumps(snapshot, allow_nan=False),
                   json.dumps([{k: v for k, v in r.items() if k != "bars"} for r in ranked], allow_nan=False),
                   json.dumps(prices, allow_nan=False), json.dumps(receipts))
@@ -255,6 +272,10 @@ def latest_scan(path, now):
 
 @router.get("/charts")
 def charts(as_of: str | None = None, later_review: bool = False, review_at: str | None = None):
+    return _read_charts(as_of, later_review, review_at, include_sectors=False)
+
+
+def _read_charts(as_of, later_review, review_at, *, include_sectors):
     """A pinned view uses only inputs known by as_of. Later news review is explicit on a pinned view."""
     from .workspace_catalysts import review_scan
 
@@ -270,6 +291,12 @@ def charts(as_of: str | None = None, later_review: bool = False, review_at: str 
         raise HTTPException(422, detail=str(exc)) from None
     try:
         scan = latest_scan(DATABASE, through)
+        if as_of is None:
+            from .reanalysis import load_reanalysis
+            scan = load_reanalysis(DATABASE, scan, now)
+        if include_sectors:
+            from .sector_moves import with_sector_moves
+            scan = with_sector_moves(DATABASE, scan)
         result = review_scan(scan, review_at=review)
         # Freshness describes the live view only. A pinned capture is a historical record.
         result["freshness"] = chart_freshness(result, now) if as_of is None else None
@@ -280,5 +307,5 @@ def charts(as_of: str | None = None, later_review: bool = False, review_at: str 
 
 @router.get("/relative-moves")
 def relative_moves(as_of: str | None = None, later_review: bool = False, review_at: str | None = None):
-    scan = charts(as_of, later_review, review_at)
+    scan = _read_charts(as_of, later_review, review_at, include_sectors=True)
     return {**relative_view(scan), "freshness": scan["freshness"]}

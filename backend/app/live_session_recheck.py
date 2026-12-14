@@ -10,7 +10,7 @@ import time as clock_time
 
 from . import live_scanner as live
 from .cas_evidence import prior_cas_evidence
-from .kite_capture_data import DATABASE, INTERVAL, SOURCE, completed_rows, continuous_close
+from .kite_capture_data import DATABASE, ELIGIBILITY_SOURCE, INTERVAL, SOURCE, completed_rows, continuous_close
 from .kite_check import CheckError
 from .loader import IST, parse_timestamp
 from .session_cutoff import collection_deadline, run_collection_cli
@@ -65,6 +65,66 @@ def verified_rows(db, symbol, token, day, end, receipt):
         return [], None
 
 
+def reconstruct_inputs(db, raw, scan, prior, evidence):
+    """Recompute stock setups using each original receipt as its candle-version cutoff."""
+    cutoff, original = parse_timestamp(raw["bar_end"]), parse_timestamp(raw["as_of"])
+    day = cutoff.date()
+    if raw["bar_end"] != scan["bar_end"] or raw["as_of"] != scan["as_of"] or scan["session_date"] != day.isoformat():
+        raise ValueError("The scan identity differs from the stored observation.")
+    membership_seen = parse_timestamp(scan["universe_observed_at"])
+    master = db.execute("SELECT members_json FROM universe_snapshots WHERE observed_at=? AND session_date=? AND source=?",
+                        (scan["universe_observed_at"], day.isoformat(), ELIGIBILITY_SOURCE)).fetchone()
+    if not master or membership_seen > original:
+        return None
+    tokens = json.loads(master[0])
+    states = dict(scan["coverage"])
+    if set(tokens) != set(states):
+        raise ValueError("The original scan's membership and coverage differ.")
+    current_prices, original_receipts = json.loads(raw["prices"]), json.loads(raw["receipts"])
+    batches, levels, prices, receipts, ranked = {}, {}, {}, {}, []
+    exdates = set(scan["corporate_actions"]["symbols"])
+    for symbol, token in tokens.items():
+        if symbol not in original_receipts or symbol not in current_prices:
+            if states[symbol] in {"qualified", "outside_rule", "warming_up"}:
+                states[symbol] = "missing_current_bars"
+            continue
+        receipt = parse_timestamp(original_receipts[symbol])
+        if not cutoff <= receipt <= original:
+            raise ValueError("The original scan contains a receipt outside its observation window.")
+        current, _ = verified_rows(db, symbol, token, day, cutoff, receipt)
+        if not current or current[-1][5] != current_prices[symbol]:
+            states[symbol] = "missing_current_bars"
+            continue
+        prices[symbol], receipts[symbol] = current[-1][5], original_receipts[symbol]
+        batches[symbol] = token, current
+        if symbol in exdates:
+            states[symbol] = "known_ex_date"
+            continue
+        cas_member = None
+        if evidence and symbol in evidence["members"]:
+            cas_member = True
+        elif evidence and symbol in evidence.get("ineligible_members", ()):
+            cas_member = False
+        close = continuous_close(prior, cas_eligible=cas_member) if prior else None
+        if close is None:
+            states[symbol] = "missing_previous_session"
+            continue
+        bars, seen = verified_rows(db, symbol, token, prior, datetime.combine(prior, close, IST), original)
+        if not bars:
+            states[symbol] = "missing_previous_session"
+            continue
+        basis_seen = max(seen, parse_timestamp(evidence["observed_at"])) if evidence else seen
+        basis = prior, max(r[3] for r in bars), min(r[4] for r in bars), basis_seen
+        levels[symbol] = basis
+        state, setup, _ = live.assess_stock(symbol, token, current, basis, cutoff, receipt)
+        states[symbol] = state
+        if setup is not None:
+            setup["available_at"] = live.timestamp(max(receipt, basis_seen))
+            ranked.append(setup)
+    return dict(membership_seen=membership_seen, coverage=states, candidates=ranked, prices=prices,
+                receipts=receipts, input_batches=batches, prior_levels=levels)
+
+
 def recheck(path, day, *, clock=lambda: datetime.now(IST), evidence_reader=prior_cas_evidence):
     """Compute from pinned original prices and publish with the real reassessment time."""
     now = clock()
@@ -92,54 +152,9 @@ def recheck(path, day, *, clock=lambda: datetime.now(IST), evidence_reader=prior
         if (not evidence or evidence["trade_date"] != prior.isoformat()
                 or parse_timestamp(evidence["observed_at"]) > now):
             return None
-        membership_seen = parse_timestamp(scan["universe_observed_at"])
-        master = db.execute("SELECT members_json FROM universe_snapshots WHERE observed_at=? AND session_date=?",
-                            (scan["universe_observed_at"], day.isoformat())).fetchone()
-        if not master or membership_seen > original:
+        inputs = reconstruct_inputs(db, raw, scan, prior, evidence)
+        if not inputs:
             return None
-        tokens = json.loads(master[0])
-        states = dict(scan["coverage"])
-        if set(tokens) != set(states):
-            raise ValueError("The original scan's membership and coverage differ.")
-        current_prices, original_receipts = json.loads(raw["prices"]), json.loads(raw["receipts"])
-        batches, levels, prices, receipts, ranked = {}, {}, {}, {}, []
-        exdates = set(scan["corporate_actions"]["symbols"])
-        for symbol, token in tokens.items():
-            if symbol not in original_receipts or symbol not in current_prices:
-                continue
-            receipt = parse_timestamp(original_receipts[symbol])
-            if not cutoff <= receipt <= original:
-                raise ValueError("The original scan contains a receipt outside its observation window.")
-            current, _ = verified_rows(db, symbol, token, day, cutoff, receipt)
-            if not current or current[-1][5] != current_prices[symbol]:
-                states[symbol] = "missing_current_bars"
-                continue
-            prices[symbol], receipts[symbol] = current[-1][5], original_receipts[symbol]
-            batches[symbol] = token, current
-            if symbol in exdates:
-                states[symbol] = "known_ex_date"
-                continue
-            cas_member = None
-            if symbol in evidence["members"]:
-                cas_member = True
-            elif symbol in evidence.get("ineligible_members", ()):
-                cas_member = False
-            close = continuous_close(prior, cas_eligible=cas_member, regular=prior.weekday() < 5)
-            if close is None:
-                states[symbol] = "missing_previous_session"
-                continue
-            bars, seen = verified_rows(db, symbol, token, prior, datetime.combine(prior, close, IST), original)
-            if not bars:
-                states[symbol] = "missing_previous_session"
-                continue
-            basis_seen = max(seen, parse_timestamp(evidence["observed_at"]))
-            basis = prior, max(r[3] for r in bars), min(r[4] for r in bars), basis_seen
-            levels[symbol] = basis
-            state, setup, _ = live.assess_stock(symbol, token, current, basis, cutoff, receipt)
-            states[symbol] = state
-            if setup is not None:
-                setup["available_at"] = live.timestamp(max(receipt, basis_seen))
-                ranked.append(setup)
         market = (scan.get("relative_moves") or {}).get("market")
         origin = {"source_as_of": raw["as_of"], "source_rule": scan["rule_version"],
                   "schedule_observed_at": evidence["observed_at"], "prior_membership_source": evidence["source_url"],
@@ -147,9 +162,8 @@ def recheck(path, day, *, clock=lambda: datetime.now(IST), evidence_reader=prior
     published = clock()
     if published.date() != day:
         return None
-    return live.save_scan(path, cutoff, published, prior, membership_seen, states, ranked, prices, receipts,
-                          scan["corporate_actions"], input_batches=batches, previous_evidence=reference,
-                          market_context=market, prior_levels=levels, replay_origin=origin)
+    return live.save_scan(path, cutoff, published, prior, **inputs, actions=scan["corporate_actions"],
+                          previous_evidence=reference, market_context=market, replay_origin=origin)
 
 
 def run_session(session, close, watch):

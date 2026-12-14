@@ -111,11 +111,14 @@ def displayed_notices(records, eligible, start, end):
 
 
 def collect(path=None, clock=now_ist, fetch=nse.read_url):
+    from .earnings_release_sources import locked
+
     path = Path(path) if path is not None else database()
     started = clock().astimezone(IST)
     deadline = collection_deadline(started)
     check_collection(deadline, started)
-    with worker_activity(path, "earnings", clock) as phase:
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with locked(path.with_suffix(".brief.lock"), wait=False), worker_activity(path, "earnings", clock) as phase:
         phase("running", "Checking the exchange calendar and quarterly filings.")
         return _collect_started(path, clock, fetch, started, deadline)
 

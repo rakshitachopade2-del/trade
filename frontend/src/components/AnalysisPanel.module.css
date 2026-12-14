@@ -1,0 +1,58 @@
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 12px;
+  margin: 0 0 18px;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 15px 18px;
+  background: #111d27;
+  border: 1px solid #314453;
+  border-radius: 10px;
+  color: #ecf2f5;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.top, .name, .line, .meta, .progress, .idle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.top { justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.name strong { font-size: 15px; font-weight: 610; letter-spacing: -.015em; }
+.panel .action, .action {
+  color: #c1f3dc;
+  background: #1a3936;
+  border: 1px solid #376059;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 580;
+  cursor: pointer;
+  padding: 8px 13px;
+  line-height: 1.25;
+}
+.panel .action:disabled { opacity: .68; cursor: default; }
+.panel .action:hover:enabled, .action:hover:enabled { background: #244c44; border-color: #76ae9c; }
+.timing { display: grid; gap: 3px; margin-bottom: 4px; }
+.note { margin-top: auto; padding-top: 6px; font-size: 12px; color: #afc0cd; }
+.idle, .progress { font-size: 12px; gap: 6px; }
+.idle, .meta, .quiet { color: #adbecc; }
+.meta { font-size: 12px; }
+.current, .progress, .success { color: #9ae8c3; }
+.warning { color: #f5c77f; }
+.success, .panel > .warning { margin-top: 9px; overflow-wrap: anywhere; }
+.dot, .spinner { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.spinner { width: 12px; height: 12px; background: transparent; border: 2px solid #467268; border-top-color: currentColor; animation: turn .8s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+@media (max-width: 540px) {
+  .panel { padding: 12px; }
+  .top { align-items: flex-start; }
+  .name { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .line, .meta { font-size: 12px; gap: 2px 8px; }
+}

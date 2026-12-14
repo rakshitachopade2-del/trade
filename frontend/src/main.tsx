@@ -11,7 +11,8 @@ const Page = path === '/desk' ? ResearchDesk : path === '/history' ? HistoricalR
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ActivityBar liveDesk={path === '/desk'} />
-    <Page />
+    <ActivityBar liveDesk={path === '/desk'}>
+      <Page />
+    </ActivityBar>
   </React.StrictMode>,
 );

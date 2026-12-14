@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { settingsChanged } from '../analysis';
 import styles from './EngineSwitch.module.css';
 
 interface Engine { id: string; label: string; models: { id: string; label: string }[] }
@@ -29,8 +30,13 @@ export default function EngineSwitch() {
 
   useEffect(() => {
     let active = true;
-    request().then(s => active && setSettings(s)).catch((e: unknown) => active && setError(e instanceof Error ? e.message : 'AI settings could not be read.'));
-    return () => { active = false; };
+    const sync = () => request().then(s => active && setSettings(s)).catch((e: unknown) => active && setError(e instanceof Error ? e.message : 'AI settings could not be read.'));
+    const onChange = (event: Event) => {
+      if (!(event instanceof CustomEvent && event.detail === 'selector')) void sync();
+    };
+    void sync();
+    window.addEventListener(settingsChanged, onChange);
+    return () => { active = false; window.removeEventListener(settingsChanged, onChange); };
   }, []);
 
   async function choose(value: string) {
@@ -40,6 +46,7 @@ export default function EngineSwitch() {
     try {
       const body = value === OFF ? { ai_enabled: false } : { ai_enabled: true, engine, model: model || null };
       setSettings(await request({ method: 'POST', body: JSON.stringify(body) }));
+      window.dispatchEvent(new CustomEvent(settingsChanged, { detail: 'selector' }));
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'AI settings could not be saved.');
     } finally {
@@ -50,9 +57,10 @@ export default function EngineSwitch() {
   return (
     <div className={styles.switch}>
       <label htmlFor="ai-engine" className={styles.label}>AI model</label>
-      <select id="ai-engine" value={settings ? valueOf(settings) : OFF} disabled={!settings || saving}
+      <select id="ai-engine" value={settings ? valueOf(settings) : ''} disabled={!settings || saving}
               onChange={event => void choose(event.target.value)} aria-describedby={error ? 'ai-engine-error' : undefined}
               title="AI used for trade ideas. Every trade stays manual.">
+        {!settings && <option value="">{error ? 'Settings unavailable' : 'Loading settings…'}</option>}
         <option value={OFF}>Off</option>
         {settings?.engines.map(engine => (
           <optgroup key={engine.id} label={engine.label}>
@@ -61,7 +69,7 @@ export default function EngineSwitch() {
           </optgroup>
         ))}
       </select>
-      {error && <span id="ai-engine-error" role="alert" className={styles.error} title={error}>!</span>}
+      {error && <span id="ai-engine-error" role="alert" className={styles.error} title={error} aria-label={error}>!</span>}
     </div>
   );
 }

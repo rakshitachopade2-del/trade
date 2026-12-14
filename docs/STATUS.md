@@ -1,6 +1,31 @@
 # Project status
 
-Updated: 4 December 2026 (IST).
+Updated: 14 December 2026 (IST).
+
+## Sector comparisons, one-time brief and reanalysis on 14 December
+
+Live moves now opens with the five largest absolute gaps of at least 1 percentage point over 30 minutes against same-sector peers. Each stock needs three other eligible measured stocks in its broad Nifty 500 sector. These equal-weight comparisons use the dated classification stored locally with its source, digest and observation time. They are not industry index returns. The independent Nifty 50 list remains available. Neither list changes the historical results, existing paper methods or trade-idea rules.
+
+The local desk now separates each section's analysis time, input cutoff and job status from page loading. Reanalyzing price data uses saved candles for charts, movers and eligible alerts. News, quarterly results, paper tests and trade ideas have separate actions. The scanner continues to collect completed candles, check public feeds and score paper observations during an owner-started session. The quarterly check uses public sources independently. Trade ideas runs on demand. An AI review requires both the enabled subscription setting and an explicit request. No order routes were added.
+
+Removed the legacy daily alarm with `.venv/bin/python scripts/install_morning_brief.py uninstall`. A loopback PUT scheduled a temporary 15 December 06:18 IST check with news. Verified the macOS registration with `launchctl print`, the activity and earnings times through the API, then cancelled via DELETE and confirmed both the plist and loaded job were gone. `.venv/bin/python scripts/install_morning_brief.py status` reported off. The automatic firing and late-wake behavior were exercised with a simulated scheduler. A real scheduled collection was not left pending. Read-only SQLite checks found one saved brief each day from 7 through 14 December, five partial and three unavailable. The 14 December morning check found no confirmed notices with incomplete coverage.
+
+Checks on this checkout
+
+- `.venv/bin/python -m unittest discover -s backend/tests -q` passed 362 tests. The installed Starlette TestClient warned about its httpx dependency. Isolated tests and temporary copies covered manual price, paper and local ideas checks. No live AI inference was requested.
+- Node 24.21.0 ran `npm --prefix frontend test` with 86 tests passing and `npm --prefix frontend run build` successfully. `zsh -n 'Open Research Desk.command'` and `git diff --check` passed.
+- Verified the checkout and listener with `ps` and `lsof`, then restarted the local uvicorn API on 127.0.0.1 port 8000 without restarting the scanner. HTTP reads returned 200 for the desk, activity, charts, movers, schedule, earnings, alerts, paper report and all three ideas reads.
+- In Chrome, switched the benchmark, opened the news evidence, checked the schedule form and linked alerts, and reanalyzed the 11:40 price capture at 11:43 IST. The rankings stayed visible while the scanner ran. The 11:45 candle set appeared at 11:46 IST with 210 of 218 sector comparisons and four qualifying gaps. These are observations of the live screen, with partial news coverage. No profitability or causal inference was tested. The full Playwright suite was not run.
+
+## Local desk availability on 14 December
+
+`lsof -a -p 69197 -d cwd -Fn` confirmed the existing loopback server was running from this checkout. `curl -fsS --max-time 5 http://127.0.0.1:8000/desk` returned the research desk HTML. Python `urlopen` checks returned HTTP 200 and parsed JSON for `/api/workspace/activity` and `/api/workspace/charts`. These checks covered local availability only.
+
+At 09:48 IST, read-only `urlopen` checks on port 8000 returned HTTP 404 for `/api/ideas/settings`, `/api/ideas` and `/api/ideas/ledger`. Its `/openapi.json` listed no ideas routes, while the current `backend/app/main.py` registers the ideas router. The chart response was stale, last published on 1 December, with 0 of 218 stocks screened (33 price request failures and 185 cycle deadlines). Activity reported stale news and partial quarterly coverage. These observations describe the running server at the time of review.
+
+At 09:58 IST, checked the working directories, listener ownership and uvicorn command lines with `lsof` and `ps`. Gracefully stopped the old API and the duplicate desk on the Kite callback port, then started `.venv/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000`. All three ideas reads now return HTTP 200. A temporary loopback socket bind on port 8765 succeeded. No broker login or authenticated capture was run. The chart API reported collection had not started today.
+
+The launcher now checks for the ideas settings API. The model selector distinguishes loading, settings unavailable and confirmed Off. The chart page offers scanner login next to freshness when the day's scan has not started. With Node 24.21.0, `npm --prefix frontend test` passed all 79 tests and `npm --prefix frontend run build` succeeded. A Playwright check in Chrome verified the confirmed Off selection, visible scanner login and ideas ledger on the running desk. `zsh -n 'Open Research Desk.command'` and `git diff --check` passed.
 
 ## Phase 4: the Trade ideas tab (4 December)
 

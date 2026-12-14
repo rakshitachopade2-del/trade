@@ -1,7 +1,7 @@
 """One ideas cycle: candidates -> evidence -> cache check -> engine -> hard rules -> ledger -> grading.
 
 Reads the chart scan, cash candles, quarterly notices and ex-dates read-only. Writes only the ideas store.
-The engine runs only when the owner has switched background AI on and an engine is supplied.
+AI requires both a configured opt-in and an engine supplied for this specific run.
 """
 
 import argparse
@@ -18,6 +18,7 @@ from urllib.request import Request, urlopen
 from ..freshness import MIN_COVERAGE, scan_coverage, trading_day
 from ..kite_capture_data import DATABASE as CANDLES, INTERVAL, continuous_close
 from ..loader import IST, parse_timestamp
+from ..session_cutoff import CollectionEnded, check_collection
 from . import agent, candidates as picks, evidence as ev, fingerprint as fpr, ledger
 from .tools import make_tools
 
@@ -37,8 +38,9 @@ def session_bars(day):
             - datetime.combine(day, datetime.min.time().replace(hour=9, minute=15), IST)) // INTERVAL
 
 
-def candle_rows(symbols, start, end, cutoff, path=CANDLES):
+def candle_rows(symbols, start, end, cutoff, path=None):
     """Latest version of each bar known by the cutoff, per symbol."""
+    path = path or CANDLES
     out = {s: {} for s in symbols}
     if not path.is_file() or not symbols:
         return {s: [] for s in symbols}
@@ -126,6 +128,11 @@ class Readers:
     bars_for: Callable = bars_for
     clock: Callable = time.monotonic
     wall: Callable = ledger.now_ist  # Times written to the store.
+    deadline: datetime | None = None
+
+    def check_time(self):
+        if self.deadline:
+            check_collection(self.deadline, self.wall())
 
 
 def next_sessions(day, count):
@@ -157,10 +164,13 @@ def run_cycle(now, *, engine=None, store=None, readers=None, recheck=()):
         else:
             cutoff = parse_timestamp(scan["bar_end"])
             cycle(now, cutoff, parse_timestamp(scan["as_of"]), scan, engine, store, readers, summary, set(recheck))
+        readers.check_time()
         with ledger.connect(store) as db:
             graded = ledger.grade_due(db, readers.bars_for, now)
         summary["graded"] = graded
-    except (sqlite3.Error, OSError, ValueError, KeyError) as exc:
+    except CollectionEnded:
+        summary["status"] = "expired"
+    except (sqlite3.Error, OSError, ValueError, KeyError, TypeError) as exc:
         summary["status"] = "error"
         summary["errors"].append(f"{type(exc).__name__}: {exc}")
     with ledger.connect(store) as db:
@@ -195,6 +205,7 @@ def cycle(now, cutoff, observed, scan, engine, store, readers, summary, recheck)
     summary["excluded"] = excluded
     if not found:
         return
+    readers.check_time()
     exdates, ban = readers.exdates(observed), readers.ban(now)
     upcoming_days = next_sessions(day, UPCOMING_SESSIONS)
     market = ev.market_context(scan)
@@ -203,6 +214,7 @@ def cycle(now, cutoff, observed, scan, engine, store, readers, summary, recheck)
         enabled = ledger.ai_enabled(db) and engine is not None
         results = []
         for c in found:
+            readers.check_time()
             s = c["symbol"]
             pack = ev.build_pack(c, cutoff=cutoff, daily=daily[s], intraday=intraday[s],
                                  results=ev.results_context(notices, s, observed), news=ev.news_context(rows.get(s)),
@@ -215,15 +227,20 @@ def cycle(now, cutoff, observed, scan, engine, store, readers, summary, recheck)
             ledger.save_evidence(db, pack, fp)
             run, reason = fpr.should_rerun(previous, fp, now, price=pack["today"]["last_price"]["value"],
                                            atr=pack["indicators"]["atr14_daily"]["value"], recheck=s in recheck)
-            if not run or not enabled:
+            if not enabled:
+                continue
+            if not run:
                 summary["cache_skips"] += 1
                 continue
+            # A model can take minutes. Release the write lock so the owner can switch AI off.
+            db.commit()
             started = readers.wall()
             result = agent.analyse(pack, engine, tools, clock=readers.clock)
             summary["ai_calls"] += 1
+            readers.check_time()
             verdict = None
             if result["status"] == "ok":
-                verdict = {**agent.enforce(result["output"], pack, now), "engine_output": result["output"]}
+                verdict = {**agent.enforce(result["output"], pack, readers.wall()), "engine_output": result["output"]}
             stored = {**result, "output": verdict, "prompt_version": agent.PROMPT_VERSION,
                       "playbook_version": agent.PLAYBOOK_VERSION}
             # Store the fingerprint taken against this verdict's own zone, so unchanged inputs match next cycle.
@@ -234,6 +251,7 @@ def cycle(now, cutoff, observed, scan, engine, store, readers, summary, recheck)
                 results.append((analysis_id, verdict, pack, c))
             else:
                 summary["errors"].append(f"{s}: {result['error']}")
+        readers.check_time()
         recorded = {(r["symbol"], r["setup"]) for r in db.execute("SELECT symbol, setup FROM ideas WHERE session=?",
                                                                     (session,))}
         fresh = [r for r in results if (r[1]["symbol"], r[1]["setup"]) not in recorded]

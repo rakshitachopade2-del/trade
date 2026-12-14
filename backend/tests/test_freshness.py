@@ -118,12 +118,15 @@ class IntradayTest(unittest.TestCase):
 
 
 class DailyBriefTest(unittest.TestCase):
-    def test_states_around_the_06_00_run(self):
+    def test_previous_day_is_stale_and_only_explicit_schedule_is_reported(self):
         yesterday = iso(at(2, 6, 4))
-        self.assertEqual(f.daily_brief(at(3, 7, 29), finished=yesterday, status="partial", worker={})["state"], "fresh")
-        stale = f.daily_brief(at(3, 7, 30), finished=yesterday, status="partial", worker={})
+        previous = f.daily_brief(at(3, 5, 29), finished=yesterday, status="partial", worker={})
+        self.assertEqual(previous["state"], "stale")
+        self.assertIsNone(previous["next_expected"])
+        planned = iso(at(4, 8, 25))
+        stale = f.daily_brief(at(3, 7, 30), finished=yesterday, status="partial", worker={"next_at": planned})
         self.assertEqual(stale["state"], "stale")
-        self.assertEqual(stale["next_expected"], iso(at(4, 6, 0)))
+        self.assertEqual(stale["next_expected"], planned)
         today = f.daily_brief(at(3, 9, 0), finished=iso(at(3, 6, 3)), status="ready", worker={})
         self.assertEqual(today["state"], "fresh")
 

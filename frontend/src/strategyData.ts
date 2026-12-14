@@ -133,8 +133,12 @@ export interface Outlier extends CatalystRow {
   timeframes?: Timeframe[];
   symbol: string;
   stock_return_pct: number;
-  benchmark_return_pct: number;
-  excess_pp: number;
+  benchmark_return_pct: number | null;
+  excess_pp: number | null;
+  sector?: string | null;
+  sector_return_pct?: number | null;
+  sector_excess_pp?: number | null;
+  sector_peer_count?: number | null;
   level_state?: string;
   level_detail?: string;
   quarterly_event?: { status: string; event_date: string; source_url: string } | null;
@@ -158,6 +162,16 @@ export type Outcomes = {
   window_end: string;
 } & Record<Method, PickOutcome | null>;
 export interface LiveMoves {
+  sector_outliers?: Outlier[];
+  sector_coverage?: {
+    status: 'available' | 'partial' | 'unavailable';
+    compared: number;
+    total: number;
+    as_of: string | null;
+    source_url: string;
+    rule_version: string;
+    message: string;
+  };
   market_outliers?: Outlier[];
   freshness?: Freshness | null;
   state: 'waiting' | 'current' | 'closed' | 'stale' | 'partial';
@@ -486,16 +500,24 @@ export async function getLiveMoves(signal: AbortSignal, captureAt?: string | nul
   )
     throw invalid();
   const observed = Date.parse(String(v.as_of));
-  if (!validOutliers(v.market_outliers, Date.parse(String(v.bar_end)), observed))
-    throw invalid();
-  for (const row of [...v.ranked, ...(Array.isArray(v.market_outliers) ? v.market_outliers : [])]) {
+  const cutoff = Date.parse(String(v.bar_end));
+  const coverage = v.sector_coverage;
+  if (!validOutliers(v.market_outliers, cutoff, observed) ||
+      !validOutliers(v.sector_outliers, cutoff, observed, true) ||
+      (coverage !== undefined && (!obj(coverage) || !Array.isArray(v.sector_outliers) ||
+        !['available', 'partial', 'unavailable'].includes(String(coverage.status)) ||
+        !count(coverage.compared) || !count(coverage.total) || coverage.compared > coverage.total ||
+        (coverage.as_of !== null && !stamp(coverage.as_of)) || !text(coverage.source_url) ||
+        !text(coverage.rule_version) || !text(coverage.message)))) throw invalid();
+  for (const row of [...v.ranked, ...(Array.isArray(v.market_outliers) ? v.market_outliers : []),
+    ...(Array.isArray(v.sector_outliers) ? v.sector_outliers : [])]) {
     if (!validCatalyst(row.catalyst, row.symbol, observed, reviewAt)) row.catalyst = null;
   }
   v.freshness = readFreshness(v.freshness);
   return v as unknown as LiveMoves;
 }
 
-function validOutliers(rows: unknown, cutoff: number, observed: number) {
+function validOutliers(rows: unknown, cutoff: number, observed: number, sector = false) {
   return (
     rows === undefined ||
     (Array.isArray(rows) &&
@@ -504,7 +526,13 @@ function validOutliers(rows: unknown, cutoff: number, observed: number) {
         (r) =>
           obj(r) &&
           text(r.symbol) &&
-          [r.stock_return_pct, r.benchmark_return_pct, r.excess_pp].every(num) &&
+          num(r.stock_return_pct) &&
+          ((num(r.benchmark_return_pct) && num(r.excess_pp)) ||
+           (sector && r.benchmark_return_pct === null && r.excess_pp === null)) &&
+          ((!sector && r.sector == null && r.sector_excess_pp == null && r.sector_return_pct == null) ||
+            (text(r.sector) && count(r.sector_peer_count) &&
+              (r.sector_peer_count >= 3 ? num(r.sector_return_pct) && num(r.sector_excess_pp)
+                : !sector && r.sector_return_pct === null && r.sector_excess_pp === null))) &&
           (r.level === undefined || maybeNum(r.level)) &&
           (r.direction === undefined || r.direction === 'support' || r.direction === 'resistance') &&
           (r.level_detail === undefined || text(r.level_detail)) &&

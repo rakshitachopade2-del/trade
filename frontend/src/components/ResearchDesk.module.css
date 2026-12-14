@@ -7,8 +7,9 @@
   --muted: #a8bac7;
 }
 .skip {
-  position: absolute;
-  z-index: 2;
+  position: fixed;
+  top: 0;
+  z-index: 4;
   left: 12px;
   transform: translateY(-120%);
   padding: 10px 14px;
@@ -74,7 +75,7 @@
   color: #b1e6cb;
 }
 .main {
-  padding-block: 50px 65px;
+  padding-block: 26px 52px;
 }
 .hero,
 .sectionTitle,
@@ -88,7 +89,7 @@
 }
 .hero {
   align-items: flex-end;
-  margin-bottom: 29px;
+  margin-bottom: 18px;
 }
 .kicker {
   color: #a8d8c1;
@@ -99,7 +100,7 @@
   margin: 0 0 11px;
 }
 .hero h1 {
-  font-size: clamp(36px, 5vw, 59px);
+  font-size: clamp(30px, 3vw, 40px);
   line-height: 1;
   letter-spacing: -0.062em;
   font-weight: 550;

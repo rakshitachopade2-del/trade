@@ -19,6 +19,7 @@ from .loader import IST, parse_timestamp
 from .live_relative import INDEX_NAME, observed_market, unknown_market
 from .relative_moves import RETURN_BARS
 from .session_cutoff import check_collection, collection_deadline
+from .sector_data import ensure_sector_roster
 from .workspace_activity import worker_activity
 
 ACTIONS_URL = "https://www.nseindia.com/api/corporates-corporateActions"
@@ -298,6 +299,8 @@ def collect_session(watch, sync_only, today, first, *, auth=None, phase=None):
     print(f"Recorded {len(tokens)} option-eligible stock underlyings at {observed:%H:%M:%S} IST.", flush=True)
     if sync_only:
         return 0
+    if not ensure_sector_roster(DATABASE):
+        print("Sector data unavailable. Continuing the market scan.", flush=True)
     feed = HistoryFeed(auth)
     opening = first.replace(minute=15)
     closing = continuous_close(today.date(), cas_eligible=True)

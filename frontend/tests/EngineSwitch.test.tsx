@@ -10,6 +10,15 @@ const reply = (body: object, status = 200) => Promise.resolve(new Response(JSON.
 
 afterEach(() => vi.unstubAllGlobals());
 
+it('distinguishes an unavailable setting from a confirmed Off', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockReturnValue(reply({ detail: 'Not Found' }, 404)));
+  render(<EngineSwitch />);
+  const select = screen.getByLabelText('AI model');
+  expect(select).toHaveDisplayValue('Loading settings…');
+  await waitFor(() => expect(select).toHaveDisplayValue('Settings unavailable'));
+  expect(select).toBeDisabled();
+});
+
 it('starts off and saves the chosen engine and model', async () => {
   const fetchMock = vi.fn()
     .mockReturnValueOnce(reply({ ai_enabled: false, engine: 'claude-code', model: null, engines }))

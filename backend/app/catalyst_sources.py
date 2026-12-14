@@ -286,12 +286,12 @@ def verify_quarterly(db, item, clock, fetch):
         item["summary"] = f"Published quarterly financial results for the period ended {verification['period_end']}. " + item["summary"]
 
 
-def capture(path=None, *, force=False, clock=exchange_brief.now_ist, fetch=fetch_public):
+def capture(path=None, *, force=False, clock=exchange_brief.now_ist, fetch=fetch_public, wait=True):
     """Refresh due feeds. A failed attempt gets its own check and never erases prior items."""
     from .earnings_release_sources import locked
 
     path = Path(path) if path is not None else exchange_brief.database()
-    with closing(exchange_brief.connect(path)) as db, locked(path.with_suffix(".catalyst.lock")):
+    with closing(exchange_brief.connect(path)) as db, locked(path.with_suffix(".catalyst.lock"), wait=wait):
         started = clock().astimezone(IST)
         db.executescript(SCHEMA)
         checks = latest_checks(db, started)

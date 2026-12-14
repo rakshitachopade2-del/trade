@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { number, time } from '../format';
 import { trackActivity } from '../activity';
 import { useLocalRequest } from '../useLocalRequest';
@@ -6,7 +6,8 @@ import {
   getIdeas, getLedger, setAiEnabled, setupNames, sortAnalyses, watchReason,
   type Analysis, type IdeasToday, type LedgerIdea, type Scorecard,
 } from '../ideasData';
-import Freshness from './Freshness';
+import AnalysisPanel from './AnalysisPanel';
+import { settingsChanged } from '../analysis';
 import styles from './TradeIdeas.module.css';
 
 const engines: Record<string, string> = { 'claude-code': 'Claude', codex: 'ChatGPT' };
@@ -15,7 +16,7 @@ const pct = (n: number | null) => (n == null ? '—' : number(100 * n, 0) + '%')
 const signed = (n: number | null, unit: string) => (n == null ? '—' : (n > 0 ? '+' : '') + number(n) + unit);
 const setupName = (id: string) => setupNames[id] ?? id;
 
-function AiSwitch({ data, onChange }: { data: IdeasToday; onChange: () => void }) {
+function AiSwitch({ data }: { data: IdeasToday }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   async function toggle() {
@@ -24,7 +25,7 @@ function AiSwitch({ data, onChange }: { data: IdeasToday; onChange: () => void }
     setError('');
     try {
       await trackActivity('AI setting', () => setAiEnabled(!data.ai_enabled));
-      onChange();
+      window.dispatchEvent(new Event(settingsChanged));
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'The AI setting could not be saved.');
     } finally {
@@ -166,6 +167,10 @@ function LedgerRow({ i }: { i: LedgerIdea }) {
 
 export default function TradeIdeas() {
   const { data, error, busy, refresh } = useLocalRequest('Trade ideas', getIdeas, true);
+  useEffect(() => {
+    window.addEventListener(settingsChanged, refresh);
+    return () => window.removeEventListener(settingsChanged, refresh);
+  }, [refresh]);
   const { cards, watch } = data ? sortAnalyses(data.analyses) : { cards: [], watch: [] };
   const empty = data && emptyMessage(data, cards.length);
   return (
@@ -175,12 +180,15 @@ export default function TradeIdeas() {
           <h2 id="ideas-title">Trade ideas</h2>
           <p className={styles.muted}>Research only. Every trade is placed by you, manually, in the broker terminal.</p>
         </div>
-        {data && <AiSwitch data={data} onChange={refresh} />}
+        {data && <AiSwitch data={data} />}
       </div>
       {error && <p role="alert" className={styles.error}>Trade ideas could not be loaded. {error}</p>}
       {!data && busy && !error && <p className={styles.muted}>Reading today's ideas…</p>}
       {data && <>
-        <Freshness block={data.freshness} staleAfterMinutes={12} />
+        <AnalysisPanel job="ideas" label="Trade ideas" block={data.freshness} reload={refresh}
+          useAI={data.ai_enabled} note={data.ai_enabled
+            ? 'On demand. Reanalyze can use your selected AI subscription for qualifying setups.'
+            : 'On demand. AI is off. Reanalyze checks the filters locally.'} />
         <p className={styles.today}>
           Today: {data.today.candidates} candidates · {data.today.analysed} analysed · {data.today.reused} reused from cache · {data.today.ideas} ideas
         </p>
@@ -194,7 +202,7 @@ export default function TradeIdeas() {
             : <p>No candidates were set aside today.</p>}
         </details>
       </>}
-      <LedgerView />
+      <LedgerView key={data?.freshness?.analysis_finished} />
     </section>
   );
 }

@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { CollectorContext } from '../analysis';
+import type { ReactNode } from 'react';
 import { useActivity } from '../activity';
 import { useCollectorActivity, type CollectorJob } from '../collectorActivity';
 import { time } from '../format';
@@ -30,7 +32,7 @@ function ViewActivity() {
   if (busy) {
     message = (activeLabel || 'Request') + ' in progress' + (activeCount > 1 ? ` · ${activeCount} requests` : '');
   } else if (last) {
-    message = last.label + (warn ? ' failed' : ' complete') + ' · ' + pageClock.format(new Date(last.finishedAt)) + ' IST';
+    message = last.label + (warn ? ' failed' : ' loaded') + ' · ' + pageClock.format(new Date(last.finishedAt)) + ' IST';
   }
   return (
     <div className={styles.line}>
@@ -62,14 +64,13 @@ function watchHash(onChange: () => void) {
 function preferredJob() {
   const [panel, method] = window.location.hash.split('/');
   if (panel === '#earnings') return 'earnings';
-  if (panel === '#moves') return 'news';
+  if (panel === '#moves' || window.location.hash === '#strategies/relative/live') return 'charts';
   if (panel === '#ideas') return 'ideas';
   if (panel === '#strategies') return method === 'paper' ? 'paper' : null;  // Frozen studies have no live job.
   return 'charts';
 }
 
-function DeskActivity() {
-  const { data, error } = useCollectorActivity();
+function DeskActivity({ data, error }: ReturnType<typeof useCollectorActivity>) {
   const preferred = useSyncExternalStore(watchHash, preferredJob);
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -140,10 +141,26 @@ function DeskActivity() {
   );
 }
 
-export default function ActivityBar({ liveDesk }: { liveDesk: boolean }) {
+function LiveBar({ children }: { children?: ReactNode }) {
+  const status = useCollectorActivity();
   return (
-    <section aria-label="Workspace activity" className={`${styles.bar} ${liveDesk ? styles.live : ''}`}>
-      <div className={styles.inner}>{liveDesk ? <DeskActivity /> : <ViewActivity />}</div>
-    </section>
+    <CollectorContext.Provider value={status}>
+      <section aria-label="Workspace activity" className={styles.bar + ' ' + styles.live}>
+        <div className={styles.inner}><DeskActivity {...status} /></div>
+      </section>
+      {children}
+    </CollectorContext.Provider>
+  );
+}
+
+export default function ActivityBar({ liveDesk, children }: { liveDesk: boolean; children?: ReactNode }) {
+  if (liveDesk) return <LiveBar>{children}</LiveBar>;
+  return (
+    <>
+      <section aria-label="Workspace activity" className={styles.bar}>
+        <div className={styles.inner}><ViewActivity /></div>
+      </section>
+      {children}
+    </>
   );
 }

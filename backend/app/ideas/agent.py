@@ -133,7 +133,7 @@ class CodexEngine:
             try:
                 status = self.run([binary, "login", "status"], cwd=folder, env=env, capture_output=True, text=True,
                                   timeout=8, check=False)
-                if (status.stdout + status.stderr).strip() != "Logged in using ChatGPT":
+                if status.returncode or (status.stdout + status.stderr).strip() != "Logged in using ChatGPT":
                     raise EngineError("Codex is not signed in with ChatGPT. Run codex login on this Mac.")
                 done = self.run(cmd, input=SYSTEM_PROMPT + "\n\n" + json.dumps(request), cwd=folder, env=env,
                                 capture_output=True, text=True, timeout=self.timeout, check=False)

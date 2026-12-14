@@ -134,7 +134,7 @@ describe('daily desk', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Showing the last loaded results');
     expect(screen.getByText('Last loaded scan')).toBeVisible();
     expect(chart).toBeVisible();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Refresh' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Retry connection' })); });
     expect(reads).toBe(3);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(chart).toBeVisible();
@@ -230,7 +230,7 @@ describe('daily desk', () => {
     render(<ResearchDesk />);
     expect(await screen.findByRole('heading', { name: heading })).toBeVisible();
     expect(screen.getByText(/Window 30 Nov 2026 – 1 Dec 2026/)).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Reload saved brief' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Reanalyze quarterly results' })).toBeVisible();
     const metric = (name: string) => screen.getByText(name).nextElementSibling;
     expect(metric('Latest saved check')).toHaveTextContent(collected ? /11:01 IST/ : 'Unknown');
     expect(metric('Options-listed stocks')).toHaveTextContent(collected ? '2' : 'Unknown');

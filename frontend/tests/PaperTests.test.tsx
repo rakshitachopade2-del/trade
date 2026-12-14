@@ -23,13 +23,17 @@ const open = () => {
 };
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   window.history.replaceState({}, '', '/desk');
 });
 
 describe('paper stock tests', () => {
-  it('opens the report directly, separates forward and replay evidence, and refreshes on request', async () => {
+  it('opens the report directly, separates forward and replay evidence, and reanalyzes on request', async () => {
     const user = userEvent.setup();
-    const fetch = vi.fn(async () => jsonResponse(report));
+    vi.setSystemTime(new Date('2026-12-14T11:01:00+05:30'));
+    const fetch = vi.fn(async (url: string) => jsonResponse(url === '/api/workspace/reanalyze/paper'
+      ? { job: 'paper', state: 'complete', finished_at: new Date().toISOString(), message: 'Paper outcomes checked.' }
+      : report));
     vi.stubGlobal('fetch', fetch);
     open();
     const replay = await screen.findByRole('region', { name: 'Retrospective replay' });
@@ -51,11 +55,12 @@ describe('paper stock tests', () => {
     expect(within(news).getByRole('rowheader', { name: /No matching news.*partial coverage/i })).toBeVisible();
     expect(within(news).getByRole('cell', { name: '-0.070%' })).toBeVisible();
     expect(fetch).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole('button', { name: 'Refresh results' }));
+    await user.click(screen.getByRole('button', { name: 'Reanalyze paper tests' }));
     expect(await screen.findByRole('region', { name: 'Retrospective replay' })).toBeVisible();
     expect(within(replay).getByLabelText('Direction to compare')).toHaveValue('fade');
     expect(news).toBeVisible();
-    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledWith('/api/workspace/reanalyze/paper', expect.objectContaining({ method: 'POST' }));
+    expect(fetch).toHaveBeenCalledTimes(3);
   });
 
   it('handles a malformed report and recovers to an empty local ledger', async () => {
@@ -66,7 +71,7 @@ describe('paper stock tests', () => {
         cohorts: { prospective: empty, retrospective: empty } })));
     open();
     expect(await screen.findByRole('alert')).toHaveTextContent('incomplete measurements');
-    await user.click(screen.getByRole('button', { name: 'Refresh results' }));
+    await user.click(screen.getByRole('button', { name: 'Retry connection' }));
     expect(await screen.findByText(/Awaiting the first saved report/)).toBeVisible();
     expect(screen.getAllByText('No signals have been recorded in this sample yet.')).toHaveLength(2);
   });

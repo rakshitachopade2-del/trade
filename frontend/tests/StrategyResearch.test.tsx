@@ -384,7 +384,7 @@ describe('strategy research', () => {
     const calls = () => fetch.mock.calls.map(([url]) => new URL(String(url), window.location.href))
       .filter(url => url.pathname === '/api/workspace/relative-moves');
     expect(calls()).toHaveLength(1);
-    await user.click(screen.getByRole('button', { name: 'Refresh later evidence' }));
+    await user.click(screen.getByRole('button', { name: 'Check later evidence' }));
     await waitFor(() => expect(calls()).toHaveLength(2));
     for (const url of calls()) {
       expect(url.searchParams.get('as_of')).toBe(first);

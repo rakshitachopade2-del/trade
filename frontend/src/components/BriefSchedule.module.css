@@ -1,0 +1,31 @@
+.schedule {
+  margin: 0 0 20px;
+  background: #101a24;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  padding: 15px 18px;
+  font-size: 13px;
+  color-scheme: dark;
+}
+.header, .actions, .schedule form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.header { justify-content: space-between; }
+.header h3 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+.description, .help { color: #b7cbd9; line-height: 1.5; }
+.schedule button, .schedule input {
+  padding: 8px 12px;
+  background: #192936;
+  border-radius: 6px;
+  border: 1px solid #3d5364;
+  color: #e2eff5;
+  cursor: pointer;
+  min-height: 36px;
+  max-width: 100%;
+}
+.schedule button:hover { border-color: #88c9b3; }
+.schedule form { margin-top: 12px; border-top: 1px solid #2d414f; padding-top: 14px; align-items: flex-end; }
+.schedule label { display: grid; gap: 6px; color: #c2d0db; font-size: 13px; }
+.schedule .checkbox { display: flex; align-items: center; min-height: 38px; }
+.schedule .checkbox input { margin: 0; min-height: 16px; width: 16px; accent-color: #9ae8c3; }
+.schedule .save { background: #a0e5c7; border-color: transparent; color: #0a231b; font-weight: 650; }
+.help { width: 100%; font-size: 12px; }
+.schedule [role=alert] { color: #ffb9b2; margin-bottom: 0; }

@@ -8,7 +8,9 @@ import { CatalystReview } from './CatalystReview';
 import type { Charts, Draft, Earnings, LiveCandidate } from '../workspaceData';
 import ArchiveChart from './ArchiveChart';
 import EarningsHistory from './EarningsHistory';
-import Freshness from './Freshness';
+import AnalysisPanel, { NewsControls, PriceControls } from './AnalysisPanel';
+import BriefSchedule from './BriefSchedule';
+import panelsStyle from './AnalysisPanel.module.css';
 import PlanExplanation from './PlanExplanation';
 import StrategyResearch, { MovesAndNews } from './StrategyResearch';
 import TimeframeEvidence from './TimeframeEvidence';
@@ -53,15 +55,11 @@ function SourceLink({ url, children }: { url: string; children: ReactNode }) {
     <span>{children}</span>
   );
 }
-function SectionTitle({ title, busy, refresh, refreshLabel = 'Refresh' }: {
-  title: string; busy: boolean; refresh: () => void; refreshLabel?: string;
-}) {
+function SectionTitle({ title, error, refresh }: { title: string; error: string; refresh: () => void }) {
   return (
     <div className={styles.sectionTitle}>
       <h2>{title}</h2>
-      <button className={styles.refresh} onClick={refresh} disabled={busy}>
-        {busy ? 'Updating…' : refreshLabel}
-      </button>
+      {error && <button className={styles.refresh} onClick={refresh}>Retry connection</button>}
     </div>
   );
 }
@@ -288,12 +286,14 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
   const d = feed.data;
   const afterCutoff = time(new Date().toISOString()) >= '15:30';
   const canLaunch = pin === null && !afterCutoff;
+  const needsLogin = d?.state === 'waiting' || d?.freshness?.state === 'not_started';
   const reviewedAt = d?.ranked.find((row) => row.catalyst?.later_review)?.catalyst?.later_review?.as_of;
   const ranked = d?.ranked ?? [];
   const stock = ranked.find((x) => x.symbol === selection) ?? ranked[0];
   return (
     <section aria-label="Chart shortlist">
       <SectionTitle title="Intraday shortlist" {...feed} />
+      {pin === null && <PriceControls view="charts" block={d?.freshness} reload={feed.refresh} />}
       {pin !== null ? (
         <p>
           Requested cutoff {time(pin, true)} IST · <a href="/desk#charts">Return to live</a>
@@ -303,13 +303,13 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
       )}
       {reviewPin !== null ? <p>Evidence cutoff {time(reviewPin, true)} IST</p> :
         reviewedAt && d?.as_of && <p><a href={captureLink(d.as_of, 'charts', reviewedAt)}>Link to this review</a></p>}
-      {d && <Freshness block={d.freshness ?? null} staleAfterMinutes={12} />}
+      {canLaunch && needsLogin && <LaunchScanner />}
       {d && feed.error && <p role="alert" className={styles.error}>{feed.error}</p>}
       {!d ? (
         <LoadState error={feed.error} />
       ) : (
         <>
-          <div className={styles.strip}>
+          {(!d.freshness || pin !== null || feed.error) && <div className={styles.strip}>
             <div>
               <Status
                 text={feed.error ? 'Last loaded scan' : pin !== null ? 'Pinned capture' : chartState[afterCutoff && d.state === 'waiting' ? 'closed' : d.state]}
@@ -318,13 +318,13 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
               {d.bar_end && <span className={styles.meta}>Candle cutoff {stamp(d.bar_end)}</span>}
             </div>
             <p>{d.message}</p>
-          </div>
+          </div>}
           {d.as_of && (
             <dl className={styles.totals}>
               <Metric name="Eligible universe" value={d.universe_size} />
               <Metric name="Screened" value={d.screened} />
               <Metric name="Qualified" value={d.qualified} />
-              <Metric name="Scan completed" value={stamp(d.as_of)} />
+              <Metric name="Price capture" value={stamp(d.as_of)} />
             </dl>
           )}
           {stock ? (
@@ -364,7 +364,6 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
                 <EmptyChartMessage scan={d} afterCutoff={pin === null && afterCutoff} />
               </div>
               <div className={styles.emptyActions}>
-                {canLaunch && d.state === 'waiting' && <LaunchScanner />}
                 <a className={styles.secondaryLink} href="#moves">Open live moves &amp; news</a>
                 <a className={styles.secondaryLink} href="/history">
                   Explore historical charts <span aria-hidden="true">↗</span>
@@ -374,7 +373,7 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
           )}
           <div className={styles.tools}>
             <Coverage data={d} />
-            <CollectorHelp launch={canLaunch && d.state !== 'waiting'} />
+            <CollectorHelp launch={canLaunch && !needsLogin} />
           </div>
         </>
       )}
@@ -453,8 +452,13 @@ function EarningsPanel() {
   const dates = [...new Set(d?.events.map((e) => e.event_date))].sort();
   return (
     <section aria-label="Quarterly results">
-      <SectionTitle title="Quarterly results brief" refreshLabel="Reload saved brief" {...feed} />
-      {d && <Freshness block={d.freshness ?? null} />}
+      <SectionTitle title="Quarterly results brief" {...feed} />
+      <div className={panelsStyle.pair}>
+        <AnalysisPanel label="Quarterly results" job="earnings" block={d?.freshness} reload={feed.refresh}
+          partial={d?.status === 'partial'} note="New filings also appear in later news reviews of live moves." />
+        <NewsControls reload={feed.refresh} />
+      </div>
+      <BriefSchedule onChange={feed.refresh} />
       {d && feed.error && <p role="alert" className={styles.error}>{feed.error}</p>}
       {!d ? (
         <LoadState error={feed.error} />
@@ -462,7 +466,8 @@ function EarningsPanel() {
         <>
           <div className={styles.strip}>
             <div>
-              <Status text={feed.error ? 'Last loaded brief' : briefState[d.status].label} good={!feed.error && d.status === 'ready'} />
+              {(feed.error || d.status !== 'partial') &&
+                <Status text={feed.error ? 'Last loaded brief' : briefState[d.status].label} good={!feed.error && d.status === 'ready'} />}
               <span className={styles.meta}>
                 Window {date(d.window_start)} – {date(d.window_end)}
               </span>
@@ -539,14 +544,10 @@ function EarningsPanel() {
           <details className={styles.details}>
             <summary>How the morning brief works</summary>
             <p>
-              The morning job is scheduled for 06:00 IST when enabled. Each brief covers the day through
+              Choose Reanalyze to check now or schedule one run. Each brief covers the day through
               the next weekday. Friday’s brief includes Saturday, Sunday and Monday. Scheduled meetings
               and published results are labelled separately.
             </p>
-            <p>To capture a fresh brief immediately, run this from the project folder.</p>
-            <code>.venv/bin/python -m backend.app.exchange_brief</code>
-            <p>To enable the daily schedule on a Mac set to India Standard Time, run this once.</p>
-            <code>.venv/bin/python scripts/install_morning_brief.py install</code>
           </details>
         </>
       )}
@@ -600,7 +601,7 @@ function AlertsPanel({ feed, draft }: { feed: AlertFeed; draft: Draft | null }) 
   return (
     <section aria-label="Watch levels and alerts">
       <SectionTitle title="Watch levels & alerts" {...feed} />
-      {d && <Freshness block={d.freshness ?? null} staleAfterMinutes={12} />}
+      <PriceControls view="alerts" block={d?.freshness} reload={feed.refresh} />
       {d && feed.error && <p role="alert" className={styles.error}>{feed.error}</p>}
       {!d ? (
         <LoadState error={feed.error} />

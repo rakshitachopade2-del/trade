@@ -26,7 +26,7 @@ python3 -m backend.app.kite_check
 
 If the browser cannot return to the app, check that the command is still running on the same Mac and compare the registered URL with the output of `python3 -m backend.app.kite_check --show-redirect`. For a market-data permissions error, check that your paid app is active and you used that app's key. To report a problem, share the short Terminal error message. The helper keeps credentials in memory for this run.
 
-For future live sessions, complete the broker login after 06:00 IST and before the scan. A normal Kite access token expires at 06:00 the following morning and can be invalidated earlier. The 06:00 earnings brief uses exchange notices independently. [Kite token lifetime](https://kite.trade/docs/connect/v3/user/)
+For future live sessions, complete the broker login after 06:00 IST and before the scan. A normal Kite access token expires at 06:00 the following morning and can be invalidated earlier. The optional earnings brief uses exchange notices independently. [Kite token lifetime](https://kite.trade/docs/connect/v3/user/)
 
 ## What the 500 credits cover
 

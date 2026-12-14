@@ -59,7 +59,8 @@ def observed_moves(scan, start, end, observed):
             and parse_timestamp(market["bar_end"]) == end and end <= parse_timestamp(market["available_at"]) <= observed):
         benchmark = close_return_pct(market["first_close"], market["last_close"])
     returns, gaps = {}, {}
-    for group, difference in (("ranked", "nifty_excess_pp"), ("market_outliers", "excess_pp")):
+    for group, difference in (("ranked", "nifty_excess_pp"), ("market_outliers", "excess_pp"),
+                              ("sector_outliers", "excess_pp")):
         for row in relative.get(group, []):
             symbol = row["symbol"]
             if row.get("stock_return_pct") is not None:
@@ -79,7 +80,8 @@ def observed_moves(scan, start, end, observed):
 def review_scan(scan, *, review_at=None, path=None, require_cache=False):
     """Preserve the price ranks and original evidence cutoff, including on an offline reassessment."""
     relative = scan.get("relative_moves") or {}
-    groups = [scan.get("ranked", []), relative.get("ranked", []), relative.get("market_outliers", [])]
+    groups = [scan.get("ranked", []), relative.get("ranked", []), relative.get("market_outliers", []),
+              relative.get("sector_outliers", [])]
     symbols = {row["symbol"] for rows in groups for row in rows}
     if not symbols:
         return scan
@@ -120,6 +122,8 @@ def review_scan(scan, *, review_at=None, path=None, require_cache=False):
     if relative:
         result["relative_moves"] = dict(relative, ranked=attach(groups[1]), market_outliers=attach(groups[2]),
                                          catalyst_status="reviewed")
+        if "sector_outliers" in relative:
+            result["relative_moves"]["sector_outliers"] = attach(groups[3])
     return result
 
 

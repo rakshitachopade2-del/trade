@@ -9,7 +9,7 @@ const labels = {
   market_closed: 'Market closed', not_started: 'Not started',
 } as const;
 
-function age(cutoff: string, now: number) {
+export function age(cutoff: string, now: number) {
   const minutes = Math.max(0, Math.floor((now - Date.parse(cutoff)) / 60_000));
   if (minutes < 60) return `${minutes} min old`;
   const hours = Math.floor(minutes / 60);
@@ -18,9 +18,9 @@ function age(cutoff: string, now: number) {
 
 const istDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
 // Times on another IST day carry their date.
-const when = (value: string, now: number) => time(value, istDay.format(new Date(value)) !== istDay.format(now));
+export const when = (value: string, now: number) => time(value, istDay.format(new Date(value)) !== istDay.format(now));
 
-function useNow() {
+export function useNow() {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), TICK_MS);

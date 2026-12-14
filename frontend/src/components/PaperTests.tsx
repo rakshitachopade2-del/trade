@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { dateLabel, number, signed, time } from '../format';
-import { useArchiveRequest } from '../historyData';
 import { readFreshness, type Freshness as Block } from '../freshness';
-import Freshness from './Freshness';
+import AnalysisPanel from './AnalysisPanel';
+import { useLocalRequest } from '../useLocalRequest';
 import desk from './ResearchDesk.module.css';
 import research from './StrategyResearch.module.css';
 import styles from './PaperTests.module.css';
@@ -164,17 +164,17 @@ function Sample({ data, prospective }: { data: Cohort; prospective: boolean }) {
 }
 
 export default function PaperTests() {
-  const { result, error, busy, retry } = useArchiveRequest('Paper tests', getReport);
+  const { data: result, error, busy, refresh: retry } = useLocalRequest('Paper tests', getReport, true);
   return (
     <section className={styles.panel} aria-label="Paper tests">
       <header className={styles.header}>
         <div><h3>Paper tests</h3><p>Simulated 30-minute trades in the underlying stocks. A flat position returns 0%.</p></div>
-        <button className={desk.refresh} onClick={retry} disabled={busy}>Refresh results</button>
+        {error && <button className={desk.refresh} onClick={retry} disabled={busy}>Retry connection</button>}
       </header>
       {error && <p role="alert" className={desk.error}>{error}</p>}
       {!result && !error && <p role="status">Loading the local paper test report…</p>}
       {result && <>
-        <Freshness block={result.freshness} staleAfterMinutes={12} />
+        <AnalysisPanel job="paper" label="Paper tests" block={result.freshness} reload={retry} />
         <p className={styles.stamp}>{result.as_of ? 'Updated ' + time(result.as_of, true) + ' IST' : 'Awaiting the first saved report'}
           {result.started_at && ' · Protocol started ' + time(result.started_at, true) + ' IST'} · {result.protocol_version}</p>
         <details className={styles.rules}>

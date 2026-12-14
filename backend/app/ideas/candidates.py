@@ -12,7 +12,7 @@ A_MIN_ATR, A_MIN_EXCESS_PP = 2.0, 2.0
 B_MIN_REACTION_ATR, B_LOOKBACK_SESSIONS = 1.5, 10
 C_RSI_LONG, C_RSI_SHORT, C_MAX_NIFTY_AGAINST_PCT = 35.0, 65.0, 0.7
 QUIET_NEWS, USABLE_COVERAGE = {"routine", "no_match"}, {"complete", "partial"}
-NO_SECTOR = "No dated sector classification is loaded, so sector-peer and sector-wide checks are unknown."
+NO_SECTOR = "This ideas rule does not evaluate sector peers. See Live moves for the separate sector comparison."
 
 
 def value(item):

@@ -19,7 +19,7 @@ from .kite_capture_data import DATABASE, continuous_close
 from .loader import IST, parse_timestamp
 from .paper_outcomes import OUTCOME_RULE_VERSION, entry_at, score_signal
 from .paper_signals import CHART_RULE, NEWS_RULE, RELATIVE_RULE, SIGNAL_RULE, freeze_signals
-from .session_cutoff import collection_deadline, run_collection_cli
+from .session_cutoff import check_collection, collection_deadline, run_collection_cli
 from .workspace_activity import worker_activity
 
 VERSION = "live-cash-paper-v1"
@@ -100,7 +100,7 @@ def save_signals(db, signals, now):
         db.execute("UPDATE paper_signals SET frozen_at=? WHERE version=? AND frozen_at IS NULL", (confirmed, VERSION))
 
 
-def score_saved(db, cash, through):
+def score_saved(db, cash, through, *, check_time=None):
     evaluated = stamp(through)
     with db:
         candidates = db.execute("""SELECT rowid, signal FROM paper_signals WHERE version=? AND frozen_at IS NOT NULL AND scan_as_of<=?
@@ -108,17 +108,34 @@ def score_saved(db, cash, through):
             AND (outcome IS NULL OR json_extract(outcome,'$.status') IN ('pending','missing'))
             ORDER BY session,scan_as_of,family,symbol""", (VERSION, evaluated, evaluated)).fetchall()
         for row in candidates:
+            if check_time:
+                check_time()
             result = score_signal(cash, json.loads(row["signal"]), through)
             db.execute("""UPDATE paper_signals SET outcome_as_of=?,outcome=? WHERE rowid=?
                           AND (outcome_as_of IS NULL OR outcome_as_of < ?)
                           AND (outcome IS NULL OR json_extract(outcome,'$.status') IN ('pending','missing'))""",
                        (evaluated, encode(result), row["rowid"], evaluated))
+        if check_time:
+            check_time()
         db.execute("UPDATE protocols SET as_of=? WHERE version=? AND (as_of IS NULL OR as_of<?)",
                    (evaluated, VERSION, evaluated))
 
 
-def run_once(cash_path=DATABASE, news_path=None, ledger_path=LEDGER, *, now=clock):
+def run_once(cash_path=DATABASE, news_path=None, ledger_path=LEDGER, *, now=clock, deadline=None):
+    # The long-lived watch lock owns the schedule, not the evaluations between ticks.
+    ledger_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with ledger_path.with_suffix(".evaluation.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return evaluate(cash_path, news_path, ledger_path, now, deadline)
+
+
+def evaluate(cash_path, news_path, ledger_path, now, deadline):
+    def check_time():
+        if deadline:
+            check_collection(deadline, now())
+
     through = now()
+    check_time()
     news_path = news_path or exchange_brief.database()
     with closing(open_ledger(ledger_path)) as ledger:
         register(ledger, through)
@@ -140,12 +157,13 @@ def run_once(cash_path=DATABASE, news_path=None, ledger_path=LEDGER, *, now=cloc
                                                          (VERSION, day))}
                 signals = freeze_signals(cash_path, news_path, datetime.fromisoformat(day).date(),
                                          parse_timestamp(newest), after=parse_timestamp(prior[0]) if prior else None, seen=seen)
+                check_time()
                 save_signals(ledger, signals, now)
                 with ledger:
                     ledger.execute("""INSERT INTO scan_cursors VALUES (?,?,?)
                        ON CONFLICT(version,session) DO UPDATE SET published_at=max(published_at,excluded.published_at)""",
                                    (VERSION, day, newest))
-            score_saved(ledger, cash, through)
+            score_saved(ledger, cash, through, check_time=check_time)
 
 
 def metric(method, values, kind=None, coverage=None):
@@ -239,6 +257,8 @@ def watch(stop):
             phase("running", "Checking saved signals and scoring available paper-test outcomes.")
             try:
                 run_once()
+            except BlockingIOError:
+                state, message = "between", "An on-demand evaluation is already checking paper outcomes."
             except (OSError, sqlite3.Error, ValueError):
                 LOG.exception("Could not update the local paper tests")
                 state, message = "error", "The latest paper-test check failed."
