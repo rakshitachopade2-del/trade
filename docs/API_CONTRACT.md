@@ -63,6 +63,8 @@ The API returns HTTP 503 if the required private inputs are missing or invalid, 
 | --- | --- |
 | `GET /api/workspace/activity` | Read the local chart scan, quarterly brief, news, paper-test and trade ideas worker status. Returns an IST `as_of` and `jobs` keyed by `charts`, `earnings`, `news`, `paper` and `ideas`. Reading status makes no exchange, broker or model requests. |
 | `GET /api/workspace/charts` | Latest locally observed full scan, reporting session, cutoff, as-of, coverage, corporate-action status, rule version and the first five qualifying equities. An unstarted collector returns a waiting state. |
+| `GET /api/workspace/stock-review` | Read the selected session's eligible roster as `data: [{symbol, name}]`. Names fall back to the symbol when a dated issuer master is unavailable. An empty session returns an empty list. An unpinned empty session can include `previousCapture` for explicit replay. |
+| `GET /api/workspace/stock-review/{symbol}` | Read a single underlying from the same universe, regardless of rank. Returns the report below. An unknown or ineligible symbol or a missing session gives 404. |
 | `GET /api/workspace/brief-schedule` | Returns `state` (off, scheduled, missed or unavailable), nullable `scheduled_at`, boolean `include_news` and `message`. No recurring schedule is implied. |
 | `PUT /api/workspace/brief-schedule` | Replace this Mac's one-time alarm with JSON `{"scheduled_at":"2026-12-15T06:00:00+05:30","include_news":true}` using a future minute before 15:30 IST. News defaults to false. The scheduled worker consumes the matching request once before doing work. |
 | `DELETE /api/workspace/brief-schedule` | Cancel the pending alarm. Both writes return the schedule representation. A running scheduled check can return 409. |
@@ -86,6 +88,14 @@ Each activity job includes a `state`, `message`, and nullable `started_at`, `las
 While the desk tab is visible it reads worker status every five seconds after the previous response. The separate view indicator tracks requests through response validation. These checks run independently of the visible tab's existing data refresh. Refreshing the same view keeps the last loaded data and shows the error if the refresh fails. Changing a replay time, stock or study clears any data that belongs to the previous selection.
 
 For the 30 November live session, `cash-level-review-live-v2` validates Friday's stock-specific continuous close using the exchange cash master. A saved scan reassessed from original candles includes `replay_origin` with the original rule and observation time and the dated master source, digest and receipt. Its own `as_of` is the actual reassessment time. A scan can have a complete observed universe and zero evaluated rankings during indicator warm-up. During the initial closing-auction regime the level-screen closing cutoff is 15:15 IST on a regular trading day for the derivative-stock universe.
+
+### Stock review
+
+Both GET routes accept optional `as_of` with a UTC offset. They select a completed scan published by that time on the same IST date. A malformed or future timestamp gives 422. Unverifiable required scan inputs give 503. No order, subscription, collection, paper or model operation occurs. The desk maps `/desk?capture_at=<timestamp>#review/<symbol>` to those pinned reads.
+
+- `at` identifies the saved scan, `end` the completed market interval, `evidenceAt` the original observation cutoff and `analyzedAt` the current calculation. Live responses carry `freshness`. Pinned responses leave it null. The original cutoff applies to offline rechecks as well.
+- `data` includes the name, daily high and low references, session candles with receipt times, indicators, completed timeframes, chart and sector ranks with reasons, and company news evidence. `returns` is [since prior final continuous close, rolling 30 minutes] in percent. `group` uses those two windows in order, each [peer mean, peer median]. `sessionPeers` and `peers` exclude the chosen stock. `gap` is the rolling gap to the mean in percentage points. Missing numeric values are null.
+- The envelope includes `source`, eligibility time `active`, classification source and time, separate rule versions, corporate actions, Nifty context, dated feed checks, quarterly window, coverage and matching events. A missing reference or a known ex-date can withhold the longer comparison. An empty event list alone carries no assurance of coverage.
 
 ## Versioned strategy comparisons
 

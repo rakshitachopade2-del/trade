@@ -8,6 +8,7 @@ url=http://127.0.0.1:8000/desk
 ready() {
     /usr/bin/curl -fsS --max-time 1 http://127.0.0.1:8000/api/ideas/settings 2>/dev/null | /usr/bin/grep -q '"ai_enabled"' &&
         /usr/bin/curl -fsS --max-time 1 http://127.0.0.1:8000/api/workspace/brief-schedule 2>/dev/null | /usr/bin/grep -q '"scheduled_at"' &&
+        /usr/bin/curl -fsS --max-time 2 http://127.0.0.1:8000/api/workspace/stock-review 2>/dev/null | /usr/bin/grep -q '"data"' &&
         /usr/bin/curl -fsS --max-time 1 http://127.0.0.1:8000/api/workspace/charts 2>/dev/null | /usr/bin/grep -q '"rule_version"' &&
         /usr/bin/curl -fsS --max-time 1 "$url" 2>/dev/null | /usr/bin/grep -q 'id="root"'
 }

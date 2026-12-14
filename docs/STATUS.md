@@ -2,6 +2,28 @@
 
 Updated: 14 December 2026 (IST).
 
+## Market close and manual shutdown on 14 December
+
+At 16:57 IST, local GETs for activity, charts and brief-schedule showed no running jobs and no pending alarm. The last 218-stock capture covered the 15:25 candle, published at 15:27:17. The last paper evaluation was recorded at 15:29:58. The collector lock was free and no scanner process was present. A stale chart status describes the saved inputs and cannot by itself prove a process has exited.
+
+Checked the working directory, exact uvicorn command and listener with `lsof` and `ps`. Sent SIGTERM to this checkout's detached loopback dashboard only. At 16:58 IST the process was gone, `lsof -nP -iTCP:8000 -sTCP:LISTEN` found no listener, and the [README process check](../README.md#starting-stopping-and-checking-the-desk) found no matching workers. `.venv/bin/python -B scripts/install_morning_brief.py status` returned off. No login, new scan or live interruption test was performed. The manual stop instructions follow the existing interrupt handler and worker shutdown code.
+
+## Stock review and assessment of Trading Intelligence Kit v1.0
+
+The checkout started clean on main. I inspected the nine ZIP files using Python's `zipfile` without executing the included code or importing example positions. [Stock review](../strategies/STOCK_REVIEW.md) describes the new tab, the kit comparison and the proposed follow-up tests.
+
+Open `/desk#review` or follow a symbol from a chart, mover, watch level, quarterly notice or trade idea. A name or ticker selects any option-eligible cash stock in the dated roster. The two read-only stock-review routes reconstruct the original scan using stored candle versions, receipt times, dated membership, corporate actions, prior-session proof, sector membership, news and quarterly filings. Reanalyze repeats the local calculation against the latest saved scan. The tab does not initiate collection or AI, create a journal, alter the shortlist, or add chosen stocks to paper tests. A replay link is offered explicitly before the first scan when a previous session is available.
+
+Checks on this checkout
+
+- `.venv/bin/python -B -m unittest discover -s backend/tests -q` passed 370 tests, including eight synthetic stock review tests. Starlette emitted its existing TestClient httpx deprecation warning. Node 24.21.0 ran `npm --prefix frontend test` with 104 passing tests and `npm --prefix frontend run build` successfully. `zsh -n 'Open Research Desk.command'` and `git diff --check` passed.
+- A separate read-only Python calculation checked all 218 symbols at the 13:10 IST cutoff published at 13:11:31 IST on 14 December. The common stock fields, completed timeframe results and candle counts matched. Both computations use existing desk rules and the same local observations. This checks consistency and does not independently verify the feed.
+- Verified the checkout, command and port with `lsof` and `ps` before restarting only the loopback uvicorn server on port 8000. Python `urlopen` checks returned 200 for the desk, stock list, current and pinned UNIONBANK reports, activity, chart, alerts, earnings and one-time schedule. An ineligible symbol returned 404. The schedule remained off. No scanner restart, model invocation or broker request was needed for the review.
+- Bundled `frontend/src/stockReviewData.ts` with the installed esbuild in a temporary directory. A `node --input-type=module` read through that client against the pinned loopback endpoints verified all 218 symbols, the capture identity and 47 five-minute candles per symbol (10,246 candles, zero rejected reports).
+- In Chrome, searched Union Bank, confirmed the exact symbol among two company matches, reanalyzed, pinned the original scan, switched the peer method and hypothesis, inspected the source panel, timeframes and research question, then opened a ranked mover and returned to the unranked bank. The screenshot is local under ignored `artifacts/desk/`. The full Playwright suite and separate mobile-browser tests were not run.
+
+The saved Union Bank observation had a large decline since the prior session but a rolling sector gap within the one-point threshold. It had already crossed the prior low. At this cutoff the broad Financial Services comparison included 54 other stocks. News coverage and the quarterly brief were partial. No cause, matched public-sector bank result, fundamental valuation, option pricing, trading performance or profitability was established. A previously ranked stock can have an unavailable chart comparison in older replays if the prior continuous-close evidence cannot be reconstructed. Later manual sector reranks or news checks can differ from the original scan.
+
 ## Sector comparisons, one-time brief and reanalysis on 14 December
 
 Live moves now opens with the five largest absolute gaps of at least 1 percentage point over 30 minutes against same-sector peers. Each stock needs three other eligible measured stocks in its broad Nifty 500 sector. These equal-weight comparisons use the dated classification stored locally with its source, digest and observation time. They are not industry index returns. The independent Nifty 50 list remains available. Neither list changes the historical results, existing paper methods or trade-idea rules.

@@ -8,8 +8,26 @@ For a shareable explanation of the app, its current strategies and what the test
 
 On this Mac, double-click [Open Research Desk.command](Open%20Research%20Desk.command). It opens the dashboard at `http://127.0.0.1:8000/desk`. Keep the server's Terminal open while using the dashboard. After editing the frontend, run `npm --prefix frontend run build` to update this version. Use Vite below for development.
 
+### Starting, stopping and checking the desk
+
+1. **Start the scanner** from **Chart shortlist → Open scanner login** or double-click [Start Chart Scanner.command](scripts/Start%20Chart%20Scanner.command). Complete Kite sign-in in the scanner Terminal and browser. On trading weekdays you can sign in from 06:00 IST until the 15:30 cutoff. The first regular five-minute candle closes at 09:20.
+2. **Stop market collection** by pressing **Control+C** in the scanner Terminal. This also ends the news and paper-test workers started with it. Previously saved observations remain local. The scanner stops automatically by 15:30 IST and requires another launch to resume.
+3. **Stop the dashboard too** by pressing **Control+C** in the Terminal running the dashboard server. Closing a browser tab only closes the view. A launcher that opened an already running dashboard may exit immediately. A separate server can still be active.
+4. **Check for scheduled work** in **Quarterly results** before closing the desk. A previously scheduled one-time brief operates independently. To check from the repository folder, run `.venv/bin/python scripts/install_morning_brief.py status`.
+
+**Five-minute scan complete** means one round finished. **[Process completed]** or a returned shell prompt means that Terminal's foreground command exited. You can close a completed window. Run this in another Terminal to list the desk server and research processes on this Mac, including a scanner between rounds.
+
+```sh
+pgrep -fl 'backend\.app\.(kite_capture|catalyst_watch|paper_trial|brief_jobs|exchange_brief|main:app|ideas\.worker)( |$)' || echo "No research processes running"
+```
+
+Look for `kite_capture` for the scanner and `main:app` for the dashboard. A dashboard alone can display saved results without collecting market data.
+
+### Reading the dashboard
+
 The top bar separates loading the page from analyzing data. Each live section shows the last completed analysis, the age and cutoff of its inputs, and whether another run is in progress. **Activity** shows the other jobs. A new completion time can refer to the same candles. Check the cutoff and coverage before interpreting a result. Opening a tab reads saved results without starting the scanner or a model.
 
+- **[Stock review](http://127.0.0.1:8000/desk#review)** accepts a name or symbol from the dated options roster, including stocks outside both top fives. Compare the move since the prior session with the last 30 minutes, switch between peer mean and median, check news coverage, and test a reversal against a continuation. Reanalyze uses the latest saved scan without calling a model or broker. [How to read it and assessment of the research kit](strategies/STOCK_REVIEW.md)
 - **Live moves & news** ranks 30-minute moves by gap versus other stocks in the same broad sector. Choose **Nifty 50** to rank by the market instead. A gap of +2 percentage points (pp) means the stock gained two percentage points more than its comparison group. Expand a news label to see the evidence and coverage. A missing match does not establish the absence of news. [Open Live moves & news on this Mac](http://127.0.0.1:8000/desk#moves)
 - **Chart shortlist** shows up to five options-listed NSE stock underlyings approaching the previous regular session's high or low. Open the scanner login once each trading weekday, complete Kite sign-in on the Mac and leave its Terminal running. The scanner collects completed five-minute candles, records actual receipt times and shows per-stock coverage. It can rank once twenty session candles are complete, from 10:55 IST. Open a candidate for its chart, reasons, distances and invalidation.
 - **Quarterly results** shows upcoming meetings and published quarterly filings from NSE. Choose **Reanalyze** for an immediate check or **Schedule once** for one future run. Each check covers today through the next weekday, including the entire weekend before Monday. Archive and feed checks, their cutoffs, and any missing coverage are visible in the panel. The brief works independently of Kite and uses no AI.

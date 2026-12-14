@@ -8,6 +8,7 @@ import {
 } from '../ideasData';
 import AnalysisPanel from './AnalysisPanel';
 import { settingsChanged } from '../analysis';
+import { reviewLink } from '../stockReviewData';
 import styles from './TradeIdeas.module.css';
 
 const engines: Record<string, string> = { 'claude-code': 'Claude', codex: 'ChatGPT' };
@@ -108,7 +109,7 @@ function IdeaCard({ a }: { a: Analysis }) {
         {a.sources.length
           ? a.sources.map(s => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label}</a>)
           : <span>No linked sources in the evidence</span>}
-        <a href="#charts" className={styles.chart}>Open {a.symbol} in Chart shortlist</a>
+        <a href={reviewLink(a.symbol)} className={styles.chart}>Review {a.symbol}</a>
       </footer>
     </article>
   );

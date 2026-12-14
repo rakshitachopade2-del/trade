@@ -31,6 +31,7 @@ import ArchiveChart from './ArchiveChart';
 import TimeframeEvidence from './TimeframeEvidence';
 import PaperTests from './PaperTests';
 import { PriceControls } from './AnalysisPanel';
+import { reviewLink } from '../stockReviewData';
 import { FrozenStudy } from './Freshness';
 import desk from './ResearchDesk.module.css';
 import styles from './StrategyResearch.module.css';
@@ -385,7 +386,7 @@ function LargeMoves({
                 <tr className={comparison ? styles.mover : undefined}>
                   <th scope="row">
                     {comparison && <span className={styles.position} aria-label={'Rank ' + (index + 1)}>{index + 1}</span>}
-                    <strong>{row.symbol}</strong>
+                    <strong>{comparison ? <a href={reviewLink(row.symbol)} title="Open stock review">{row.symbol}<span aria-hidden="true"> ↗</span></a> : row.symbol}</strong>
                     {comparison && <small>{row.sector ?? 'Sector unavailable'}
                       {row.sector_return_pct != null
                         ? ' · ' + row.sector_peer_count + ' peers averaged ' + signed(row.sector_return_pct)

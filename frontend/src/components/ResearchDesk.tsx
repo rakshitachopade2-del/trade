@@ -15,11 +15,14 @@ import PlanExplanation from './PlanExplanation';
 import StrategyResearch, { MovesAndNews } from './StrategyResearch';
 import TimeframeEvidence from './TimeframeEvidence';
 import TradeIdeas from './TradeIdeas';
+import StockReview from './StockReview';
+import { reviewLink } from '../stockReviewData';
 import styles from './ResearchDesk.module.css';
 
 const panels = [
   { id: 'charts', label: 'Chart shortlist' },
   { id: 'moves', label: 'Live moves & news' },
+  { id: 'review', label: 'Stock review' },
   { id: 'strategies', label: 'Strategy research' },
   { id: 'earnings', label: 'Quarterly results' },
   { id: 'alerts', label: 'Watch levels & alerts' },
@@ -192,6 +195,7 @@ function ChartDetail({ stock, watch }: { stock: LiveCandidate; watch: (draft: Dr
         >
           Watch this level
         </button>
+        <a className={styles.reviewLink} href={reviewLink(stock.symbol)}>Review {stock.symbol} →</a>
       </div>
     </section>
   );
@@ -506,6 +510,7 @@ function EarningsPanel() {
                       <p>{e.title}</p>
                       <div className={styles.eventFoot}>
                         <SourceLink url={e.source_url}>{e.source}</SourceLink>
+                        <a href={reviewLink(e.symbol)}>Review {e.symbol} →</a>
                         <span>First observed {stamp(e.available_at)}</span>
                         {e.published_at && <span>Notice published {stamp(e.published_at)}</span>}
                         {!e.published_at && e.reported_on && <span>Exchange report {date(e.reported_on)}</span>}
@@ -672,7 +677,7 @@ function AlertsPanel({ feed, draft }: { feed: AlertFeed; draft: Draft | null }) 
                   {d.levels.map((l) => (
                     <li key={l.id}>
                       <div>
-                        <b>{l.symbol}</b>
+                        <b><a href={reviewLink(l.symbol)}>{l.symbol}</a></b>
                         <small>
                           {l.direction} · {rupees(l.price)}
                         </small>
@@ -749,7 +754,14 @@ export default function ResearchDesk() {
   const [notification, setNotification] = useState('');
   useEffect(() => {
     document.title = 'Research desk · Trade Research Desk';
-    const update = () => setPanel(fromHash());
+    const update = () => {
+      const next = fromHash();
+      setPanel(next);
+      if (next === 'review' && window.scrollY > 200) {
+        document.getElementById('desk-main')?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    };
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
   }, []);
@@ -846,6 +858,8 @@ export default function ResearchDesk() {
           <ChartsPanel watch={watch} />
         ) : panel === 'moves' ? (
           <MovesAndNews />
+        ) : panel === 'review' ? (
+          <StockReview />
         ) : panel === 'strategies' ? (
           <StrategyResearch />
         ) : panel === 'earnings' ? (

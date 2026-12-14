@@ -33,7 +33,7 @@ it('shows the header, scorecard warning and actionable cards first', async () =>
     expect.arrayContaining(['Trend up', 'Held level', 'Volume dried', 'Sector unknown', 'Nifty weak']));
   expect(best.queryByText('Fourth reason')).toBeNull();
   expect(best.getByRole('link', { name: 'Q2 results' })).toHaveAttribute('href', 'https://nse.example/q2.pdf');
-  expect(best.getByRole('link', { name: 'Open BEST in Chart shortlist' })).toHaveAttribute('href', '#charts');
+  expect(best.getByRole('link', { name: 'Review BEST' })).toHaveAttribute('href', '#review/BEST');
   fireEvent.click(best.getByText('Checks the AI ran (2)'));
   expect(best.getByText('daily_history')).toBeVisible();
   expect(within(cards[1]).getByText('Watch only')).toBeVisible();
