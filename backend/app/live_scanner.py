@@ -278,6 +278,7 @@ def charts(as_of: str | None = None, later_review: bool = False, review_at: str 
 def _read_charts(as_of, later_review, review_at, *, include_sectors):
     """A pinned view uses only inputs known by as_of. Later news review is explicit on a pinned view."""
     from .workspace_catalysts import review_scan
+    from .session_scanner import current
 
     now = datetime.now(IST)
     try:
@@ -290,13 +291,27 @@ def _read_charts(as_of, later_review, review_at, *, include_sectors):
     except ValueError as exc:
         raise HTTPException(422, detail=str(exc)) from None
     try:
-        scan = latest_scan(DATABASE, through)
-        if as_of is None:
-            from .reanalysis import load_reanalysis
-            scan = load_reanalysis(DATABASE, scan, now)
-        if include_sectors:
-            from .sector_moves import with_sector_moves
-            scan = with_sector_moves(DATABASE, scan)
+        display = current(DATABASE.with_suffix(".session.sock")) if as_of is None else None
+        if display is not None:
+            scan = display["scan"]
+            if scan and parse_timestamp(scan["as_of"]) <= through:
+                scan = live_state(scan, now)
+            else:
+                scan = dict(empty_snapshot(), session_only=True, message="Waiting for today's session-only scan.")
+                if include_sectors and display.get("preview"):
+                    from .opening_quotes import MAX_AGE
+                    provisional = display["preview"]
+                    at = parse_timestamp(provisional["windows"]["since_open"]["as_of"])
+                    if at <= through <= at + MAX_AGE:
+                        scan["opening"] = provisional
+        else:
+            scan = latest_scan(DATABASE, through)
+            if as_of is None:
+                from .reanalysis import load_reanalysis
+                scan = load_reanalysis(DATABASE, scan, now)
+            if include_sectors:
+                from .sector_moves import with_sector_moves
+                scan = with_sector_moves(DATABASE, scan)
         result = review_scan(scan, review_at=review)
         # Freshness describes the live view only. A pinned capture is a historical record.
         result["freshness"] = chart_freshness(result, now) if as_of is None else None
@@ -307,5 +322,15 @@ def _read_charts(as_of, later_review, review_at, *, include_sectors):
 
 @router.get("/relative-moves")
 def relative_moves(as_of: str | None = None, later_review: bool = False, review_at: str | None = None):
+    from . import opening_moves, opening_news, opening_quotes
+
     scan = _read_charts(as_of, later_review, review_at, include_sectors=True)
-    return {**relative_view(scan), "freshness": scan["freshness"]}
+    now = datetime.now(IST)
+    preview = None
+    if as_of is None and not scan.get("session_only") and scan.get("session_date") != now.date().isoformat():
+        preview = opening_quotes.read(DATABASE, now)
+    # The first-15 capture can be earlier than the rolling scan. Keep its own evidence clock.
+    review = parse_timestamp(review_at) if review_at else now if later_review or not as_of else parse_timestamp(as_of)
+    opening = preview or opening_news.annotate(scan.get("opening") or opening_moves.build(DATABASE, scan), review_at=review)
+    return {**relative_view(scan), "freshness": scan["freshness"], "opening": opening,
+            "session_only": scan.get("session_only", False)}

@@ -13,7 +13,7 @@ from .move_catalyst import LOOKBACK_HOURS, assess_catalyst
 from .relative_moves import RETURN_BARS, close_return_pct
 
 
-def timed_quarterly_notices(path, symbols, since, through, public_stop):
+def timed_quarterly_notices(path, symbols, since, through, public_stop, *, include_status=False):
     """The brief also verifies quarterly periods in attached filings. Date-only notices lack intraday timing."""
     found = {}
     if not path.is_file():
@@ -32,6 +32,7 @@ def timed_quarterly_notices(path, symbols, since, through, public_stop):
             if not (since <= published <= min(seen, public_stop) and seen <= through):
                 continue
             found.setdefault(symbol, []).append({
+                **({"notice_status": row.get("status"), "notice_period": row.get("period")} if include_status else {}),
                 "id": key, "content_hash": key, "symbol": symbol, "title": row["title"],
                 "summary": row["title"], "source": row["source"], "source_label": row["source"],
                 "scope": "company", "source_kind": "company_filing",

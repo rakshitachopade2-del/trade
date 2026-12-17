@@ -1,3 +1,5 @@
+"""Synthetic idea ledger checks. No market data."""
+
 import sqlite3
 import unittest
 from datetime import date, timedelta
@@ -5,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from backend.app.ideas import ledger
-from backend.tests.ideas_fixtures import at
+from backend.tests.ideas_fixtures import at, intraday
 
 RECORDED = at(11, 2)
 LONG = {"verdict": "long", "entry": {"zone": [100.0, 101.0]}, "stop": 98.0, "targets": [106.0], "time_stop_sessions": 2}
@@ -14,43 +16,50 @@ LONG = {"verdict": "long", "entry": {"zone": [100.0, 101.0]}, "stop": 98.0, "tar
 def bar(day, hour, minute, o, h, l, c):
     start = at(hour, minute, day)
     return {"bar_start": start.isoformat(), "bar_end": (start + timedelta(minutes=5)).isoformat(),
-            "open": o, "high": h, "low": l, "close": c}
+            "open": o, "high": h, "low": l, "close": c, "volume": 100,
+            "available_at": (start + timedelta(minutes=5, seconds=1)).isoformat()}
 
 
 D1, D2, D3 = date(2026, 12, 4), date(2026, 12, 7), date(2026, 12, 8)
+AS_OF = at(15, 31, D2)
+
+
+def two_sessions(first, last):
+    # Friday ends at 15:15 IST, Monday at 15:30. RECORDED is 11:02 on Friday.
+    return intraday([first] * 72, D1)[22:] + intraday([last] * 75, D2)
 
 
 class GradeTest(unittest.TestCase):
     def test_fill_then_target(self):
         bars = [bar(D1, 11, 5, 102, 102.5, 100.8, 101.0), bar(D1, 11, 10, 101, 106.2, 100.9, 106.0)]
-        result = ledger.grade(LONG, bars, RECORDED)
+        result = ledger.grade(LONG, bars, RECORDED, as_of=AS_OF)
         self.assertEqual((result["exit_reason"], result["entry_price"], result["exit_price"]), ("target", 101.0, 106.0))
         self.assertAlmostEqual(result["r_multiple"], 5 / 3)
         self.assertAlmostEqual(result["net_5bp_pct"], 100 * 5 / 101 - 0.05)
 
     def test_bar_touching_stop_and_target_counts_as_stop(self):
         bars = [bar(D1, 11, 5, 100.5, 106.5, 97.5, 104.0)]
-        result = ledger.grade(LONG, bars, RECORDED)
+        result = ledger.grade(LONG, bars, RECORDED, as_of=AS_OF)
         self.assertEqual((result["exit_reason"], result["r_multiple"]), ("stop", -1.0))
 
     def test_bars_before_recording_never_fill(self):
         early = [bar(D1, 10, 55, 100.5, 106.5, 100.2, 106.0)]  # Started before 11:02.
         later = [bar(D2, 15, 10, 110, 111, 109, 110.5)]
-        self.assertIsNone(ledger.grade(LONG, early + later, RECORDED))  # Still open: one session seen.
+        self.assertIsNone(ledger.grade(LONG, early + later, RECORDED, as_of=AS_OF))  # Incomplete history.
 
     def test_time_stop_exit_and_not_filled(self):
-        drift = [bar(D1, 11, 5, 101, 101.5, 100.8, 101.2), bar(D2, 15, 10, 102, 103, 101.5, 102.5)]
-        result = ledger.grade(LONG, drift, RECORDED)
+        drift = two_sessions(101, 102.5)
+        result = ledger.grade(LONG, drift, RECORDED, as_of=AS_OF)
         self.assertEqual((result["exit_reason"], result["exit_price"]), ("time", 102.5))
-        away = [bar(D1, 11, 5, 104, 105, 103, 104), bar(D2, 15, 10, 104, 105, 103, 104)]
-        self.assertEqual(ledger.grade(LONG, away, RECORDED)["exit_reason"], "not_filled")
+        away = two_sessions(104, 104)
+        self.assertEqual(ledger.grade(LONG, away, RECORDED, as_of=AS_OF)["exit_reason"], "not_filled")
 
     def test_baseline_and_scorecard(self):
-        bars = [bar(D1, 11, 5, 100, 101, 99, 100), bar(D2, 15, 10, 101, 102, 100, 102)]
-        rule = ledger.baseline("long", bars, RECORDED, 2)
+        bars = two_sessions(100, 102)
+        rule = ledger.baseline("long", bars, RECORDED, 2, as_of=AS_OF)
         self.assertAlmostEqual(rule["gross_pct"], 2.0)
-        self.assertIsNone(ledger.baseline("long", bars[:1], RECORDED, 2))
-        win = ledger.grade(LONG, [bar(D1, 11, 5, 101, 106.2, 100.9, 106.0)], RECORDED)
+        self.assertIsNone(ledger.baseline("long", bars[:1], RECORDED, 2, as_of=AS_OF))
+        win = ledger.grade(LONG, [bar(D1, 11, 5, 101, 106.2, 100.9, 106.0)], RECORDED, as_of=AS_OF)
         card = ledger.scorecard([win, ledger.NO_TRADE | {"filled": False}],
                                 [{"ai": win, "rule": rule}, {"ai": ledger.NO_TRADE, "rule": rule}])
         self.assertEqual((card["ideas"], card["filled"], card["win_rate"]), (2, 1, 1.0))
@@ -101,14 +110,17 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(first, second)
 
     def test_grade_due_waits_for_the_window_then_records_once(self):
-        bars = [bar(D1, 11, 5, 101, 106.2, 100.9, 106.0)]
+        bars = two_sessions(101, 106.5)
+        bars[0] = bar(D1, 11, 5, 101, 106.2, 100.9, 106.0)
+        def read_bars(symbol, since, as_of):
+            return bars
         with ledger.connect(self.path) as db:
             analysis_id = self.analysis(db)
             ledger.record_idea(db, analysis_id, LONG, self.pack, "long", RECORDED)
-            self.assertEqual(ledger.grade_due(db, lambda s, since: bars, at(15, 30)), 0)  # Baseline still open.
-            bars.append(bar(D2, 15, 10, 106, 107, 105, 106.5))
-            self.assertEqual(ledger.grade_due(db, lambda s, since: bars, at(15, 30, D2)), 1)
-            self.assertEqual(ledger.grade_due(db, lambda s, since: bars, at(15, 30, D2)), 0)
+            self.assertEqual(ledger.grade_due(db, read_bars, at(15, 30)), 0)  # Baseline still open.
+            self.assertEqual(ledger.grade_due(db, read_bars, at(15, 30, D2)), 0)  # Close not received yet.
+            self.assertEqual(ledger.grade_due(db, read_bars, AS_OF), 1)
+            self.assertEqual(ledger.grade_due(db, read_bars, AS_OF), 0)
             self.assertEqual(db.execute("SELECT count(*) FROM outcomes").fetchone()[0], 1)
             self.assertEqual(db.execute("SELECT count(*) FROM comparisons").fetchone()[0], 1)
 

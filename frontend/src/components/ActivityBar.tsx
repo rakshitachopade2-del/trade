@@ -43,15 +43,15 @@ function ViewActivity() {
   );
 }
 
-function JobDetails({ job }: { job: CollectorJob }) {
+function JobDetails({ job, paused }: { job: CollectorJob; paused: boolean }) {
   return (
     <div className={styles.job}>
-      <div className={styles.jobTitle}><strong>{job.label}</strong><span>{jobStates[job.state]}</span></div>
-      <p>{job.detail}</p>
+      <div className={styles.jobTitle}><strong>{job.label}</strong><span>{paused ? 'Paused' : jobStates[job.state]}</span></div>
+      <p>{paused ? 'This session keeps live prices out of saved research.' : job.detail}</p>
       <dl>
-        {job.started_at && <><dt>Run started</dt><dd>{stamp(job.started_at)}</dd></>}
+        {!paused && job.started_at && <><dt>Run started</dt><dd>{stamp(job.started_at)}</dd></>}
         {job.finished_at && <><dt>{resultLabel(job)}</dt><dd>{stamp(job.finished_at)}</dd></>}
-        {job.next_at && <><dt>Next scheduled</dt><dd>{stamp(job.next_at)}</dd></>}
+        {!paused && job.next_at && <><dt>Next scheduled</dt><dd>{stamp(job.next_at)}</dd></>}
       </dl>
     </div>
   );
@@ -95,12 +95,16 @@ function DeskActivity({ data, error }: ReturnType<typeof useCollectorActivity>) 
   }, [open]);
 
   const jobs = data?.jobs || [];
+  const sessionOnly = jobs.some(j => j.id === 'charts' && j.session_only);
+  const paused = (j: CollectorJob) => sessionOnly && (j.id === 'paper' || j.id === 'ideas')
+    && ['unknown', 'complete', 'stale', 'partial'].includes(j.state);
   const frozen = preferred === null;
   const job = frozen ? undefined : jobs.find(job => job.id === preferred) || jobs[0];
   const otherRunning = error ? 0 : jobs.filter(j => j.id !== job?.id && j.state === 'running').length;
   let summary = 'Checking research activity…';
   if (frozen) summary = 'Historical study · frozen dataset';
   else if (error) summary = 'Research status unavailable';
+  else if (job && paused(job)) summary = job.label + ' · Paused';
   else if (job) {
     summary = ['unknown', 'waiting'].includes(job.state) ? job.detail : `${job.label} · ${jobStates[job.state]}`;
   }
@@ -110,7 +114,7 @@ function DeskActivity({ data, error }: ReturnType<typeof useCollectorActivity>) 
     else if (job.state === 'waiting' && job.next_at) timing = 'Next scheduled ' + stamp(job.next_at);
     else if (job.finished_at) timing = resultLabel(job) + ' ' + stamp(job.finished_at);
   }
-  const warn = !frozen && (error || ['partial', 'stale', 'error', 'interrupted'].includes(job?.state || ''));
+  const warn = !frozen && (error || (job && !paused(job) && ['partial', 'stale', 'error', 'interrupted'].includes(job.state)));
   return (
     <div className={styles.deskRow}>
       <div className={styles.line}>
@@ -133,7 +137,7 @@ function DeskActivity({ data, error }: ReturnType<typeof useCollectorActivity>) 
             {error && <p>Current research status is unavailable.</p>}
             {data && <p>Last status check {stamp(data.observed_at)}</p>}
             {!error && !data && <p>Reading saved activity…</p>}
-            {!error && jobs.map(job => <JobDetails key={job.id} job={job} />)}
+            {!error && jobs.map(job => <JobDetails key={job.id} job={job} paused={paused(job)} />)}
           </section>
         )}
       </div>

@@ -1,4 +1,5 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useSessionOnly } from '../analysis';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { captureLink, pinnedCapture, pinnedReview } from '../captureLink';
 import { dateLabel, number, safeSourceUrl, signed, time } from '../format';
@@ -30,7 +31,8 @@ import { useDeskFeed } from '../workspaceData';
 import ArchiveChart from './ArchiveChart';
 import TimeframeEvidence from './TimeframeEvidence';
 import PaperTests from './PaperTests';
-import { PriceControls } from './AnalysisPanel';
+import MoveWindows from './MoveWindows';
+import { NewsControls, PriceControls } from './AnalysisPanel';
 import { reviewLink } from '../stockReviewData';
 import { FrozenStudy } from './Freshness';
 import desk from './ResearchDesk.module.css';
@@ -343,6 +345,7 @@ function LargeMoves({
   rows,
   basis,
   missing = false,
+  sessionOnly,
   comparison,
   run,
   asOf,
@@ -350,6 +353,7 @@ function LargeMoves({
   rows?: Outlier[];
   basis: string;
   missing?: boolean;
+  sessionOnly?: boolean;
   comparison?: 'sector' | 'market';
   run?: Run;
   asOf?: string;
@@ -386,7 +390,7 @@ function LargeMoves({
                 <tr className={comparison ? styles.mover : undefined}>
                   <th scope="row">
                     {comparison && <span className={styles.position} aria-label={'Rank ' + (index + 1)}>{index + 1}</span>}
-                    <strong>{comparison ? <a href={reviewLink(row.symbol)} title="Open stock review">{row.symbol}<span aria-hidden="true"> ↗</span></a> : row.symbol}</strong>
+                    <strong>{comparison && !sessionOnly ? <a href={reviewLink(row.symbol)} title="Open stock review">{row.symbol}<span aria-hidden="true"> ↗</span></a> : row.symbol}</strong>
                     {comparison && <small>{row.sector ?? 'Sector unavailable'}
                       {row.sector_return_pct != null
                         ? ' · ' + row.sector_peer_count + ' peers averaged ' + signed(row.sector_return_pct)
@@ -498,51 +502,29 @@ function RankedMoves({ scan }: { scan: LiveMoves }) {
           {coverage.as_of && ' · Checked ' + time(coverage.as_of, true) + ' IST'} · {coverage.rule_version}</p>
       </details>
     </div>
-    <LargeMoves comparison={sectorFirst ? 'sector' : 'market'} missing={!sectors && !market}
+    <LargeMoves sessionOnly={scan.session_only} comparison={sectorFirst ? 'sector' : 'market'} missing={!sectors && !market}
       rows={sectorFirst ? scan.sector_outliers : scan.market_outliers}
       basis={sectorFirst ? 'the average of their sector peers' : scan.market.name} />
   </>;
 }
 
-function LiveRelative({ panel = 'relative' }: { panel?: 'relative' | 'moves' }) {
+function RollingMoves({ d, panel }: { d: LiveMoves; panel: 'relative' | 'moves' }) {
   const pin = pinnedCapture();
   const reviewPin = pin !== null ? pinnedReview() : null;
-  const load = useCallback((signal: AbortSignal) => getLiveMoves(signal, pin, reviewPin), [pin, reviewPin]);
-  const feed = useDeskFeed('Live moves and news', load, pin === null);
-  const returnLink = <a href={panel === 'moves' ? '/desk#moves' : '/desk#strategies/relative/live'}>Return to live</a>;
-  if (!feed.data)
-    return (
-      <>
-        {pin !== null && returnLink}
-        <Pending error={feed.error} retry={feed.refresh} />
-      </>
-    );
-  const d = feed.data;
   const candidates = [...d.ranked, ...(d.sector_outliers ?? []), ...(d.market_outliers ?? [])];
   const reviewedAt = candidates.find((row) => row.catalyst?.later_review)?.catalyst?.later_review?.as_of;
   return (
-    <div className={styles.live}>
-      {pin === null && <PriceControls view="moves" block={d.freshness} reload={feed.refresh} />}
-      {feed.error && <p role="alert" className={desk.error}>{feed.error}</p>}
-      {pin !== null && <div className={styles.bar}>
-        <strong>Pinned capture</strong> <span>Requested cutoff {time(pin, true)} IST · {returnLink}</span>
-        <button className={desk.refresh} onClick={feed.refresh} disabled={feed.busy}>
-          {reviewPin !== null ? 'Reload saved review' : 'Check later evidence'}
-        </button>
-      </div>}
-      {(pin !== null || !d.freshness || d.state === 'waiting' || d.state === 'partial') && <p>{d.message}</p>}
+    <>
+      {(pin !== null || !d.freshness || d.state === 'partial') && <p>{d.message}</p>}
       {d.as_of && <div className={styles.scanLine}>
         {d.bar_end && <strong>{time(new Date(Date.parse(d.bar_end) - 30 * 60_000).toISOString())}–{time(d.bar_end)} IST</strong>}
         <span>{d.peer_universe_size} stocks measured</span>
         <span>{d.market.name} 30-minute move <strong>{signed(d.market.return_pct)}</strong></span>
-        {pin === null && <a href={captureLink(d.as_of, panel)}>Link to this scan</a>}
+        {pin === null && !d.session_only && <a href={captureLink(d.as_of, panel)}>Link to this scan</a>}
         {reviewPin !== null ? <span>Evidence cutoff {time(reviewPin, true)} IST</span> :
-          reviewedAt && <a href={captureLink(d.as_of, panel, reviewedAt)}>Link to this review</a>}
+          !d.session_only && reviewedAt && <a href={captureLink(d.as_of, panel, reviewedAt)}>Link to this review</a>}
       </div>}
       <RankedMoves scan={d} />
-      {d.state === 'waiting' && (
-        <p><a href="/desk#charts">Open the chart scanner</a> to collect market data.</p>
-      )}
       {d.ranked.length > 0 && (
         <>
           <h3>Moves near support or resistance</h3>
@@ -560,8 +542,56 @@ function LiveRelative({ panel = 'relative' }: { panel?: 'relative' | 'moves' }) 
           </ol>
         </>
       )}
+    </>
+  );
+}
+
+function LiveRelative({ panel = 'relative' }: { panel?: 'relative' | 'moves' }) {
+  const rankings = useRef<HTMLDivElement>(null);
+  const pin = pinnedCapture();
+  const reviewPin = pin !== null ? pinnedReview() : null;
+  const sessionActive = useSessionOnly() && pin === null;
+  const load = useCallback((signal: AbortSignal) => getLiveMoves(signal, pin, reviewPin), [pin, reviewPin, sessionActive]);
+  const feed = useDeskFeed('Live moves and news', load, pin === null);
+  const returnLink = <a href={panel === 'moves' ? '/desk#moves' : '/desk#strategies/relative/live'}>Return to live</a>;
+  if (!feed.data)
+    return (
+      <>
+        {pin !== null && returnLink}
+        <Pending error={feed.error} retry={feed.refresh} />
+      </>
+    );
+  const d = feed.data;
+  const preview = d.opening?.preview;
+  return (
+    <div className={styles.live}>
+      {panel === 'moves' && <div className={styles.quick}>
+        <span>Compare stocks with their peers, then check the chart and news.</span>
+        {pin === null && d.as_of && !preview && <button type="button" onClick={() => {
+          rankings.current?.focus({ preventScroll: true });
+          rankings.current?.scrollIntoView({ block: 'start' });
+        }}>Jump to movers ↓</button>}
+      </div>}
+      {pin === null && (!preview || d.session_only) &&
+        <PriceControls view="moves" sessionOnly={d.session_only} block={d.freshness} reload={feed.refresh} />}
+      {feed.error && <p role="alert" className={desk.error}>{feed.error}</p>}
+      {pin !== null && <div className={styles.bar}>
+        <strong>Pinned capture</strong> <span>Requested cutoff {time(pin, true)} IST · {returnLink}</span>
+        <button className={desk.refresh} onClick={feed.refresh} disabled={feed.busy}>
+          {reviewPin !== null ? 'Reload saved review' : 'Check later evidence'}
+        </button>
+      </div>}
+      <div ref={rankings} tabIndex={-1} className={styles.rankings}>
+        <MoveWindows scan={d} panel={panel}>
+          <RollingMoves d={d} panel={panel} />
+        </MoveWindows>
+      </div>
+      {pin === null && preview && !d.session_only && <NewsControls reload={feed.refresh} />}
+      {!d.session_only && !preview && d.state === 'waiting' && (
+        <p><a href="/desk#charts">Open the chart scanner</a> to collect market data.</p>
+      )}
       <p><a href="#earnings">Quarterly results calendar</a></p>
-      <small>Local collector · {d.rule_version}</small>
+      <small>Local collector · {d.opening?.rule_version}{!preview && (d.opening ? ' · ' : '') + d.rule_version}</small>
     </div>
   );
 }
@@ -570,7 +600,6 @@ export function MovesAndNews() {
     <section className={styles.strategy} aria-label="Live moves and news">
       <div className={styles.intro}>
         <h2>Live moves &amp; news</h2>
-        <p>Compare each stock with its peers, then check the news and chart behind the move.</p>
       </div>
       <LiveRelative panel="moves" />
     </section>

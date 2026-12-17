@@ -2,6 +2,8 @@
 
 Open **Strategy research → Paper tests** on the Mac. **Forward paper test** follows signals saved before the modeled entry. **Retrospective replay** applies the same rules to recorded observations the desk could already look back on. Expand **Compare outcomes by news at the signal** to compare the groups. Refresh the page for the latest counts. [Open Paper tests](http://127.0.0.1:8000/desk#strategies/paper)
 
+**New comparison on 16 December 2026.** See [Opening moves and strategy comparisons](OPENING_RESEARCH.md) for the independent time-of-day study, its fixed indicators and costs, and tests on identical level signals. The original benchmark and news protocol below remains separate.
+
 ## What counts as an opportunity
 
 Protocol `live-cash-paper-v1` starts with the first eligible appearance of a stock in each of two displayed lists per trading session. Repeated five-minute appearances in that family count once. A stock can appear in both families. Signals require dated listed-option eligibility, a timely published chart scan, completed stock prices and checked corporate-action coverage. The initial market session is 30 November 2026. Earlier archive studies had different benchmarks, samples and news coverage.
@@ -42,6 +44,6 @@ Bosch illustrates the importance of recording when a filing became known. When t
 
 ## Continued testing
 
-The normal **Start chart scanner** watch session also starts the local paper worker. It checks the saved scans about every 20 seconds while the market-hours process runs. HTTP reads use the private ledger at `private-data/strategies/paper-tests.sqlite3`. The paper worker requires the Mac to be awake and uses the existing local candle and news stores. An offline catch-up can be run with `.venv/bin/python -m backend.app.paper_trial`. Each completed outcome stays attached to its original decision.
+**17 December.** The normal scanner is a private session viewer. [Paper tests](http://127.0.0.1:8000/desk#strategies/paper) reads the existing ledger at `private-data/strategies/paper-tests.sqlite3`. No new Kite observations are enrolled in the paper study. Read [the usage guidance](KITE_ACCESS.md) before further data collection. The [trend comparison](TREND_COMPARISON.md) describes a separate historical filing study and a synthetic software check.
 
 Use the forward cohort to judge whether the results repeat on different days, whether they survive the higher cost, and whether the news group actually took enough positions to support a comparison. The separate January and March studies remain the benchmark for the level, hourly-confirmation and opening-range methods. [Earlier results](HISTORICAL_METHODS.md)

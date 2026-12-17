@@ -18,7 +18,7 @@ from pathlib import Path
 from ..loader import IST
 
 PLAYBOOK_VERSION = "playbook-v1"
-PROMPT_VERSION = "ideas-prompt-v1"
+PROMPT_VERSION = "ideas-prompt-v2"
 PLAYBOOK = Path(__file__).with_name("playbook.md")
 MAX_TOOL_CALLS, MAX_SECONDS = 8, 180
 MIN_REWARD_RISK, MAX_ACTIONABLE = 2.0, 5
@@ -35,8 +35,8 @@ class EngineError(Exception):
 TOOL_GUIDE = {
     "filing_text": {"symbol": "str", "id": "str (optional notice id)"},
     "peers": {"symbol": "str"},
-    "daily_history": {"symbol": "str", "days": "int <= 60"},
-    "past_similar_moves": {"symbol": "str", "min_atr": "float", "follow_sessions": "int"},
+    "daily_history": {"symbol": "str", "days": "int 1 to 60"},
+    "past_similar_moves": {"symbol": "str", "min_atr": "float", "follow_sessions": "positive int"},
     "nifty_context": {},
     "idea_history": {"symbol": "str"},
 }

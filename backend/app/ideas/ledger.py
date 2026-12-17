@@ -8,14 +8,17 @@ import json
 import os
 import sqlite3
 from contextlib import closing, contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
+from math import isfinite
 from pathlib import Path
 from statistics import mean
 
+from ..freshness import OPEN, session_close, trading_day
+from ..kite_capture_data import INTERVAL
 from ..loader import IST, parse_timestamp
 
 STORE = Path(__file__).resolve().parents[3] / "private-data" / "ideas" / "ideas.sqlite3"
-GRADING_VERSION = "ideas-grading-v1"
+GRADING_VERSION = "ideas-grading-v2"
 COSTS = (0.05, 0.10)  # Round-trip cost scenarios, percent.
 MIN_GRADED = 30
 
@@ -163,49 +166,107 @@ def finish_run(db, run_id, finished, *, status, data_cutoff=None, candidates=0, 
         cache_skips, json.dumps(list(errors)), json.dumps(detail or {}), run_id))
 
 
-# Grading (section 7). Bars: five-minute [{bar_start, bar_end, open, high, low, close}] in time order.
+# Grading (section 7). Missing observations must never turn a missed session into a longer hold.
 
-def sessions_after(bars, recorded_at):
-    usable = [b for b in bars if parse_timestamp(b["bar_start"]) >= recorded_at]
-    days = sorted({parse_timestamp(b["bar_start"]).date() for b in usable})
-    return usable, days
+def _visible_bars(bars, recorded_at, as_of):
+    """Keep the latest visible revision. Simultaneous conflicts leave a gap."""
+    known = {}
+    for bar in bars:
+        start = parse_timestamp(bar["bar_start"])
+        if start < recorded_at or start + INTERVAL > as_of or not bar.get("available_at"):
+            continue
+        end, seen = parse_timestamp(bar["bar_end"]), parse_timestamp(bar["available_at"])
+        if end != start + INTERVAL or not end <= seen <= as_of:
+            continue
+        previous = known.get(start)
+        if previous is None or seen > previous[0]:
+            known[start] = seen, bar
+        elif seen == previous[0] and previous[1] != bar:
+            known[start] = seen, None
+    return {start: bar for start, (_, bar) in known.items()}
 
 
-def net(gross):
-    return {f"net_{int(c * 100)}bp_pct": gross - c for c in COSTS}
+def _valid_bar(bar):
+    return (bar is not None and type(bar.get("volume")) is int and bar["volume"] > 0
+            and all(type(bar.get(k)) in (int, float) and isfinite(bar[k]) and bar[k] > 0
+                    for k in ("open", "high", "low", "close"))
+            and bar["low"] <= bar["open"] <= bar["high"] and bar["low"] <= bar["close"] <= bar["high"])
 
 
-def grade(idea, bars, recorded_at):
+def _window(bars, recorded_at, sessions, as_of):
+    """Return the consecutive, observable prefix and whether the configured close was reached."""
+    if recorded_at.utcoffset() is None or as_of.utcoffset() is None:
+        raise ValueError("Idea grading needs offset-aware timestamps.")
+    if type(sessions) is not int or not 1 <= sessions <= 10:
+        raise ValueError("Expected a time stop of 1 to 10 sessions.")
+    recorded_at, as_of = recorded_at.astimezone(IST), as_of.astimezone(IST)
+    known = _visible_bars(bars, recorded_at, as_of)
+    window = []
+    for offset in range((as_of.date() - recorded_at.date()).days + 1):
+        day = recorded_at.date() + timedelta(days=offset)
+        trading = trading_day(day)
+        if trading is None:
+            break
+        if not trading:
+            continue
+        start = datetime.combine(day, OPEN, IST)
+        close = datetime.combine(day, session_close(day), IST)
+        while start < recorded_at and start < close:
+            start += INTERVAL
+        if start >= close:
+            continue
+        while start < close:
+            bar = known.get(start)
+            if not _valid_bar(bar):
+                return window, False
+            window.append(bar)
+            start += INTERVAL
+        sessions -= 1
+        if not sessions:
+            return window, True
+    return window, False
+
+
+def net(gross, *, filled=True):
+    return {f"net_{int(c * 100)}bp_pct": gross - c if filled else 0.0 for c in COSTS}
+
+
+def grade(idea, bars, recorded_at, *, as_of):
     """Fill in the entry zone before the time stop; exit at stop, first target or the time-stop close.
 
-    A bar that touches both the stop and the target counts as a stop. Returns None while the idea is open.
+    Stops take priority, including adverse opening gaps on positions already held.
+    Timestamps refer to the completed bars. Returns None while the idea is open.
     """
-    usable, days = sessions_after(bars, recorded_at)
-    sessions = idea["time_stop_sessions"]
-    complete = len(days) >= sessions
-    last_day = days[sessions - 1] if complete else None
-    window = [b for b in usable if last_day is None or parse_timestamp(b["bar_start"]).date() <= last_day]
+    window, complete = _window(bars, recorded_at, idea["time_stop_sessions"], as_of)
     long = idea["verdict"] == "long"
     low, high = sorted(idea["entry"]["zone"])
     stop, target = idea["stop"], idea["targets"][0]
     entry = None
-    for i, bar in enumerate(window):
-        if entry is None:
-            if bar["low"] <= high and bar["high"] >= low:
-                entry = min(bar["open"], high) if long else max(bar["open"], low)
-                entry = max(entry, low) if long else min(entry, high)
-                filled_at = bar["bar_end"]
-            else:
+    for bar in window:
+        entering = entry is None
+        if entering:
+            if bar["low"] > high or bar["high"] < low:
                 continue
+            entry = min(high, max(low, bar["open"]))
+            filled_at = bar["bar_end"]
         hit_stop = bar["low"] <= stop if long else bar["high"] >= stop
-        hit_target = bar["high"] >= target if long else bar["low"] <= target
-        if hit_stop or hit_target:
-            exit_price, reason = (stop, "stop") if hit_stop else (target, "target")
-            return outcome(idea, entry, exit_price, reason, bar["bar_end"], filled_at)
+        if hit_stop:
+            exit_price = stop
+            if not entering:
+                exit_price = min(stop, bar["open"]) if long else max(stop, bar["open"])
+            return outcome(idea, entry, exit_price, "stop", bar["bar_end"], filled_at)
+        # Opening on the target side of the zone means the extreme may precede
+        # entry. Only a close at or through the target confirms a later touch.
+        if entering and (bar["open"] > high if long else bar["open"] < low):
+            hit_target = bar["close"] >= target if long else bar["close"] <= target
+        else:
+            hit_target = bar["high"] >= target if long else bar["low"] <= target
+        if hit_target:
+            return outcome(idea, entry, target, "target", bar["bar_end"], filled_at)
     if not complete:
         return None
     if entry is None:
-        return {"filled": False, "exit_reason": "not_filled", "r_multiple": None, "gross_pct": 0.0, **net(0.0),
+        return {"filled": False, "exit_reason": "not_filled", "r_multiple": None, "gross_pct": 0.0, **net(0.0, filled=False),
                 "entry_price": None, "exit_price": None, "filled_at": None, "exit_at": None}
     return outcome(idea, entry, window[-1]["close"], "time", window[-1]["bar_end"], filled_at)
 
@@ -219,12 +280,11 @@ def outcome(idea, entry, exit_price, reason, exit_at, filled_at):
             "filled_at": filled_at, "exit_at": exit_at}
 
 
-def baseline(direction, bars, recorded_at, sessions):
+def baseline(direction, bars, recorded_at, sessions, *, as_of):
     """Rule-only comparison: enter at the first bar's open after recording, exit at the time-stop close."""
-    usable, days = sessions_after(bars, recorded_at)
-    if len(days) < sessions:
+    window, complete = _window(bars, recorded_at, sessions, as_of)
+    if not complete:
         return None
-    window = [b for b in usable if parse_timestamp(b["bar_start"]).date() <= days[sessions - 1]]
     sign = 1 if direction == "long" else -1
     gross = sign * 100 * (window[-1]["close"] - window[0]["open"]) / window[0]["open"]
     return {"gross_pct": gross, **net(gross)}
@@ -239,7 +299,7 @@ def save_comparison(db, analysis_id, ai, rule, now):
                (analysis_id, iso(now), GRADING_VERSION, json.dumps(ai), json.dumps(rule)))
 
 
-NO_TRADE = {"filled": False, "exit_reason": "no_trade", "r_multiple": None, "gross_pct": 0.0, **net(0.0)}
+NO_TRADE = {"filled": False, "exit_reason": "no_trade", "r_multiple": None, "gross_pct": 0.0, **net(0.0, filled=False)}
 
 
 def scorecard(graded, compare):
@@ -276,6 +336,8 @@ def grade_due(db, bars_for, now):
         ORDER BY a.symbol, a.session, a.setup, (i.id IS NOT NULL) DESC, a.finished_at DESC, a.id DESC""").fetchall()
     chosen, graded = {}, 0
     for row in rows:
+        if parse_timestamp(row["finished_at"]) > now or (row["recorded_at"] and parse_timestamp(row["recorded_at"]) > now):
+            continue
         chosen.setdefault((row["symbol"], row["session"], row["setup"]), row)
     for row in chosen.values():
         done = db.execute("""SELECT 1 FROM comparisons c JOIN analyses a ON a.id=c.analysis_id
@@ -283,12 +345,12 @@ def grade_due(db, bars_for, now):
         if done:
             continue
         start = parse_timestamp(row["recorded_at"] or row["finished_at"])
-        bars = bars_for(row["symbol"], start)
-        rule = baseline(row["rule_direction"], bars, start, row["time_stop_sessions"])
+        bars = bars_for(row["symbol"], start, now)
+        rule = baseline(row["rule_direction"], bars, start, row["time_stop_sessions"], as_of=now)
         if rule is None:
             continue
         if row["idea_id"] is not None:
-            ai = grade(json.loads(row["idea"]), bars, start)
+            ai = grade(json.loads(row["idea"]), bars, start, as_of=now)
             if ai is None:
                 continue
             save_outcome(db, row["idea_id"], ai, now)

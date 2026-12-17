@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import StrategyResearch from '../src/components/StrategyResearch';
 import { jsonResponse } from './fixtures';
+import { syntheticStrategies, strategyRoute } from './strategyFixtures';
 
 // Fictional signals for the presentation tests. No external service is contacted.
 const empty = { first_session: null, last_session: null, sessions: 0, signals: 0, scored: 0,
@@ -33,7 +34,7 @@ describe('paper stock tests', () => {
     vi.setSystemTime(new Date('2026-12-14T11:01:00+05:30'));
     const fetch = vi.fn(async (url: string) => jsonResponse(url === '/api/workspace/reanalyze/paper'
       ? { job: 'paper', state: 'complete', finished_at: new Date().toISOString(), message: 'Paper outcomes checked.' }
-      : report));
+      : url === strategyRoute ? syntheticStrategies : report));
     vi.stubGlobal('fetch', fetch);
     open();
     const replay = await screen.findByRole('region', { name: 'Retrospective replay' });
@@ -45,7 +46,8 @@ describe('paper stock tests', () => {
     expect(within(outcomes).getByRole('cell', { name: '2/3 (66.7%)' })).toBeVisible();
     expect(within(outcomes).getByRole('cell', { name: '2 / 3' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Paper tests' })).toHaveAttribute('aria-current', 'page');
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledWith(strategyRoute, expect.anything());
     expect(fetch).toHaveBeenCalledWith('/api/research/paper-tests', expect.anything());
     await user.click(screen.getByText('Entry timing, news rules and trading costs'));
     expect(screen.getByText(/Allow one minute to review the signal/)).toBeVisible();
@@ -54,25 +56,44 @@ describe('paper stock tests', () => {
     const news = within(replay).getByRole('table', { name: 'Outcomes by news known at the signal' });
     expect(within(news).getByRole('rowheader', { name: /No matching news.*partial coverage/i })).toBeVisible();
     expect(within(news).getByRole('cell', { name: '-0.070%' })).toBeVisible();
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
     await user.click(screen.getByRole('button', { name: 'Reanalyze paper tests' }));
     expect(await screen.findByRole('region', { name: 'Retrospective replay' })).toBeVisible();
     expect(within(replay).getByLabelText('Direction to compare')).toHaveValue('fade');
     expect(news).toBeVisible();
     expect(fetch).toHaveBeenCalledWith('/api/workspace/reanalyze/paper', expect.objectContaining({ method: 'POST' }));
-    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenCalledTimes(5);
+    expect(fetch.mock.calls.filter(([url]) => url === strategyRoute)).toHaveLength(2);
+    expect(fetch.mock.calls.filter(([url]) => url === '/api/research/paper-tests')).toHaveLength(2);
   });
 
   it('handles a malformed report and recovers to an empty local ledger', async () => {
     const user = userEvent.setup();
-    vi.stubGlobal('fetch', vi.fn()
+    const getOriginal = vi.fn()
       .mockResolvedValueOnce(jsonResponse({}))
       .mockResolvedValueOnce(jsonResponse({ ...report, as_of: null, started_at: null,
-        cohorts: { prospective: empty, retrospective: empty } })));
+        cohorts: { prospective: empty, retrospective: empty } }));
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => url === strategyRoute ? jsonResponse(syntheticStrategies) : getOriginal()));
     open();
     expect(await screen.findByRole('alert')).toHaveTextContent('incomplete measurements');
+    expect(await screen.findByRole('region', { name: 'Strategy comparison' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Retry connection' }));
     expect(await screen.findByText(/Awaiting the first saved report/)).toBeVisible();
     expect(screen.getAllByText('No signals have been recorded in this sample yet.')).toHaveLength(2);
+  });
+
+  it('retries the comparison alone and preserves the original results', async () => {
+    const user = userEvent.setup();
+    const compare = vi.fn().mockResolvedValueOnce(jsonResponse({}, 503))
+      .mockResolvedValueOnce(jsonResponse(syntheticStrategies));
+    const fetch = vi.fn(async (url: string) => url === strategyRoute ? compare() : jsonResponse(report));
+    vi.stubGlobal('fetch', fetch);
+    open();
+    expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 503');
+    const original = await screen.findByRole('region', { name: 'Retrospective replay' });
+    await user.click(screen.getByRole('button', { name: 'Retry strategy comparison' }));
+    expect(await screen.findByRole('region', { name: 'Strategy comparison' })).toBeVisible();
+    expect(original).toBeVisible();
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/research/paper-tests', strategyRoute, strategyRoute]);
   });
 });

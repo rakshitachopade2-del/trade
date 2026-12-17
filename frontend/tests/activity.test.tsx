@@ -29,7 +29,7 @@ it('tracks concurrent reads and immediately removes an abandoned read even if th
 it('keeps the last collector observation if a later check fails and recovers independently of page reads', async () => {
   const now = '2026-12-01T09:40:05+05:30';
   const job = { state: 'running', message: 'Checking stock charts', started_at: now, last_published_at: null, next_at: null };
-  const snapshot = { as_of: now, jobs: { charts: job, earnings: { ...job, state: 'partial' },
+  const snapshot = { as_of: now, jobs: { charts: { ...job, session_only: true }, earnings: { ...job, state: 'partial' },
     news: { ...job, source_as_of: now }, paper: { ...job, source_as_of: null }, ideas: job } };
   let hidden = false;
   const visibility = vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
@@ -49,11 +49,13 @@ it('keeps the last collector observation if a later check fails and recovers ind
   }
   try {
     await waitFor(() => expect(result.current.data?.jobs[0].state).toBe('running'));
+    expect(result.current.data?.jobs[0].session_only).toBe(true);
     resume();
     await waitFor(() => expect(result.current.error).toBe(true));
     expect(result.current.data?.observed_at).toBe(now);
     resume();
     await waitFor(() => expect(result.current.data?.jobs[0].state).toBe('complete'));
+    expect(result.current.data?.jobs[0].session_only).toBe(false);
     expect(result.current.error).toBe(false);
     expect(fetch).toHaveBeenCalledTimes(3);
   } finally {

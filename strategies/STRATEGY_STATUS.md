@@ -1,6 +1,24 @@
 # Strategy status and research handoff
 
-**30 November 2026 study snapshot · Stock review update on 14 December 2026 · India Standard Time (IST)**
+For ongoing evaluation use the [review procedure](RESEARCH_RUNBOOK.md) and the last dated [research checkpoint](RESEARCH_LOG.md). The strategy descriptions below are background for that review.
+
+**17 December 2026 · [Prior trend and earnings gaps](TREND_COMPARISON.md).** The historical comparison has 19 usable filings out of 24. Five rules were also checked on invented price paths. Neither study warrants a trade recommendation. The [daily scanner](KITE_ACCESS.md) now shows session prices and news without recording new prices or running paper trades. References below to archived reviews, alerts, paper scoring and Trade ideas describe saved-data features. They are paused for current session prices.
+
+**30 November 2026 study snapshot · Stock review update on 14 December · Opening research update on 16 December · India Standard Time (IST)**
+
+**Decision on 16 December.** The [selection audit and next experiment](RESEARCH_PLAN.md) compare kept signals with equal-count random selection by day. They explain why the desk has no winning method to promote and how the offline sector pullback rule will be tested. Read [Kite use and the support draft](KITE_ACCESS.md) before collecting more broker data for paper tests or using the AI tools.
+
+**Combined assessment on 16 December.** The [offline walkthrough and rules](COMBINED_ASSESSMENT.md) use 11 fictional openings to compare a possible reversal, continuation or a reason to wait. The 09:31 review keeps the original peers, checks the previous range, stock history, market path and company evidence. A separate 10:56 indicator check leaves the assessment intact. Continuous news coverage remains unverified on the earlier real sample. No live rankings changed.
+
+**Individual stock behaviour on 16 December.** [Compare two opening profiles and inspect quarterly gaps](STOCK_BEHAVIOUR.md). The 15-minute profiles are fictional. The independent daily archive has 23 measurable first sessions across 24 quarterly releases. Both extensions and retracements occurred. The samples do not support a live ranking change.
+
+**Opening conditions on 16 December.** The [interactive guide and test rules](OPENING_CONDITIONS.md) cover ten fictional scenarios in a separate offline exercise. Market conditions are assigned at review time. No live filter or performance recommendation was added.
+
+**Local record on 16 December.** [Check the saved experiment](RESEARCH_PLAN.md#checking-the-saved-experiment) for the sealed, synthetic 60-session exercise. Replaying all 182 entries reproduced the intended inconclusive decision. Real market use remains inactive for this pilot.
+
+**Offline evaluation update.** [Five synthetic exercises](RESEARCH_PLAN.md#how-to-check-the-evaluator) verified the sector pullback study's decision rules. No real session has been registered for this pilot. [Nifty 50 and Bank Nifty](RESEARCH_PLAN.md#future-track-for-nifty-50-and-bank-nifty) are reserved for separate future studies.
+
+**Latest study.** [Opening moves and strategy comparisons](OPENING_RESEARCH.md) covers four observation windows and nine independently ranked paper strategies. Across 65 previously studied sessions, all 20 populated combinations of method and time averaged below zero after a 0.05% round trip. The historical samples had no comparable sector roster. Follow and fade tests against broad-sector peers run separately on dated scanner captures. No new method has been promoted into the live chart ranking.
 
 [Stock review and kit assessment](STOCK_REVIEW.md) describes the separate on-demand workflow. Manual selections stay outside the historical and prospective scanner studies.
 
@@ -54,7 +72,9 @@ For example, the November replay flagged SBIN after it rose markedly more than i
 
 ### Checking a possible catalyst for a live move
 
-Open **Live moves & news** to see the latest movers and their news side by side. Every price-selected row stays visible in its original order. The news note identifies a possible business event, routine information, unresolved reporting, a search with no matching news, or unavailable coverage. Every row uses the same 30-minute Nifty-relative measure for the news check, including rows ranked by their peers. A rising price over this window alone does not establish that a support bounce occurred.
+Open **Live moves & news** to see the latest movers and their news side by side. Every price-selected row stays visible in its original order. For **Opening gap**, **Since open** and **First 15 min**, [the opening news guide](OPENING_NEWS.md) explains how to inspect the leading item, when the desk saw it and why a large sector gap can remain unresolved. The opening rule uses a one-point sector gap. Quote previews have no news labels.
+
+The following rules apply to **Last 30 min**. This older news check uses the same 30-minute Nifty-relative measure even on rows ranked by their peers. A rising price over this window alone does not establish that a support bounce occurred.
 
 - For each stock, check issuer-linked disclosures and business news from the 72 hours preceding the starting close through the ending close. A quarterly release, an upcoming results meeting and a story describing the price move have distinct labels. Specific developments such as a reported contract award supply a possible explanation. A report during the move can speak only to the portion after publication. A post-move report is identified separately.
 - A rising share with no timely match in the checked sources is highlighted for inspection. The label uses the stock’s own 30-minute return. A positive gap versus a falling Nifty alone does not establish that the share rose. The dashboard shows missing coverage and separates reports discovered after the original scan. News impact describes the potential business significance of the report. Its contribution to the observed price change remains unknown. [Open the live view on this Mac](http://127.0.0.1:8000/desk#moves)

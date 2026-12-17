@@ -235,6 +235,17 @@ def earnings_reactions():
     return {"status": "ready" if report else "not_run", "report": report}
 
 
+@router.get("/api/workspace/earnings-context")
+def earnings_context():
+    """Only grouped observations from the verified, independent daily archive."""
+    from . import earnings_runup
+
+    try:
+        return earnings_runup.report(datetime.now(IST), directory=INPUT_DIR, database=database())
+    except (sqlite3.Error, ValueError, OSError, TypeError, KeyError, IndexError, ArithmeticError):
+        raise HTTPException(503, detail="The local earnings study could not be verified.") from None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", type=Path, default=INPUT_DIR, help="Local normalized source bundle")

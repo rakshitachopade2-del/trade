@@ -33,7 +33,7 @@ class WorkerTest(unittest.TestCase):
             scan=lambda now: self.scan, daily_bars=lambda symbols, day, observed: {"AAA": daily_bars()},
             intraday=lambda symbols, cutoff, observed: {"AAA": intraday(SPIKE)}, notices=lambda observed: [],
             exdates=lambda observed: {}, ban=lambda now: {"symbols": set(), "as_of": NOW.isoformat(), "source": "x"},
-            bars_for=lambda symbol, since: [], wall=lambda: NOW)
+            bars_for=lambda symbol, since, as_of: [], wall=lambda: NOW)
         self.engine = agent.FakeEngine(short_idea(at(11, 0).isoformat()))
 
     def run_cycle(self, engine=None):

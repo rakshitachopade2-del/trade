@@ -13,6 +13,7 @@ interface Props {
   note?: string;
   partial?: boolean;
   useAI?: boolean;
+  readOnly?: boolean;
 }
 
 const states = {
@@ -20,7 +21,7 @@ const states = {
   market_closed: 'Market closed', not_started: 'Not started',
 };
 
-export default function AnalysisPanel({ job, label, block, reload, note, partial, useAI }: Props) {
+export default function AnalysisPanel({ job, label, block, reload, note, partial, useAI, readOnly }: Props) {
   const now = useNow();
   const { worker, action, unavailable } = useAnalysis(job, reload);
   const last = useRef(worker?.finished_at);
@@ -66,10 +67,10 @@ export default function AnalysisPanel({ job, label, block, reload, note, partial
             <i className={running ? styles.spinner : styles.dot} aria-hidden="true" />{status}
           </span>
         </div>
-        <button className={styles.action} type="button" disabled={!!running || closed}
+        {!readOnly && <button className={styles.action} type="button" disabled={!!running || closed}
           aria-label={'Reanalyze ' + label.toLowerCase()} onClick={() => void reanalyze(job, label, useAI)}>
           {running ? 'Analyzing…' : 'Reanalyze'}
-        </button>
+        </button>}
       </div>
       <div role="status" aria-label={(isNews ? 'News freshness: ' : 'Data freshness: ') + (running ? 'Updating' : state)} className={styles.timing}>
         <div className={styles.line}>
@@ -89,18 +90,26 @@ export default function AnalysisPanel({ job, label, block, reload, note, partial
         {!running && failure && <span className={styles.warning}>{worker.detail}</span>}
       </div>
       {note && <div className={styles.note}>{note}</div>}
-      {!running && noteVisible && <div role={action?.outcome === 'error' ? 'alert' : 'status'}
+      {!readOnly && !running && noteVisible && <div role={action?.outcome === 'error' ? 'alert' : 'status'}
         className={action?.outcome === 'complete' ? styles.success : styles.warning}>{action?.message}</div>}
     </section>
   );
 }
 
-export function PriceControls({ block, reload, view }: { block?: Block | null; reload: () => void; view: 'charts' | 'moves' | 'alerts' }) {
+export function PriceControls({ block, reload, view, sessionOnly }: {
+  block?: Block | null;
+  reload: () => void;
+  view: 'charts' | 'moves' | 'alerts';
+  sessionOnly?: boolean;
+}) {
   const linked = { charts: 'Live moves and alerts', moves: 'Chart shortlist and alerts', alerts: 'Chart shortlist and Live moves' };
   return (
     <div className={styles.pair}>
       <AnalysisPanel job="charts" label={view === 'alerts' ? 'Watch levels' : 'Price analysis'} block={block} reload={reload}
-        note={'Uses the latest saved candles. Also checks ' + linked[view] + '.'} />
+        readOnly={sessionOnly}
+        note={sessionOnly
+          ? 'Prices update automatically and stay in memory for this session only. Paper tests and alerts are paused. Press Control+C in the scanner Terminal to stop.'
+          : 'Uses the latest saved candles. Also checks ' + linked[view] + '.'} />
       {view !== 'alerts' && <NewsControls reload={reload} />}
     </div>
   );

@@ -6,6 +6,7 @@ const states = ['waiting', 'running', 'complete', 'partial', 'error', 'interrupt
 type JobState = typeof states[number];
 
 export interface CollectorJob {
+  session_only?: boolean;
   id: keyof typeof jobs;
   label: string;
   state: JobState;
@@ -40,13 +41,14 @@ function parseSnapshot(payload: unknown): CollectorSnapshot {
     jobs: (Object.keys(jobs) as (keyof typeof jobs)[]).map(id => {
       const row = rows[id];
       if (!record(row) || !states.includes(row.state as JobState) || typeof row.message !== 'string' ||
+          (row.session_only !== undefined && typeof row.session_only !== 'boolean') ||
           !nullableStamp(row.started_at) || !nullableStamp(row.last_published_at) || !nullableStamp(row.next_at) ||
           ((id === 'news' || id === 'paper') && !nullableStamp(row.source_as_of))) {
         throw Error('Invalid collector status');
       }
       return { id, label: jobs[id], state: row.state as JobState, detail: row.message,
         started_at: row.started_at, finished_at: stamp(row.source_as_of) ? row.source_as_of : row.last_published_at,
-        next_at: row.next_at };
+        next_at: row.next_at, session_only: row.session_only === true };
     }),
   };
 }

@@ -151,14 +151,22 @@ def job_status(store, job, now):
                   last_published_at=None, next_at=None)
     row = None
     try:
-        row = saved_result(store, job, now)
+        from .session_scanner import current
+        display = current(store.with_suffix(".session.sock")) if job == "charts" else None
+        if display is None:
+            row = saved_result(store, job, now)
+        else:
+            result.update(session_only=True, message="Waiting for the first session-only scan.")
+            scan = display["scan"]
+            if scan and parse_timestamp(scan["as_of"]) <= now:
+                row = scan["as_of"], scan["bar_end"], scan["state"]
         if row:
             stamp, reference, coverage = row
             published = parse_timestamp(stamp)
             if published > now:
                 raise ValueError("Future publication")
             result["last_published_at"] = stamp
-            if job == "charts":
+            if job == "charts" and display is None:
                 from .live_scanner import read_row
 
                 review = read_row(store, "manual_chart_review", """
@@ -170,7 +178,7 @@ def job_status(store, job, now):
             stale = (now >= parse_timestamp(reference) + INTERVAL if job == "charts"
                      else reference != now.date().isoformat())
             if stale:
-                result.update(state="stale", message=f"The latest saved {label.lower()} is out of date.")
+                result.update(state="stale", message=f"The latest {label.lower()} is out of date.")
             elif coverage == "unavailable":
                 result.update(state="error", message="The quarterly brief could not verify source coverage.")
             elif coverage == "partial":

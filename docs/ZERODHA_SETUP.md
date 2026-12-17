@@ -40,32 +40,20 @@ Creating one Connect app uses 500 developer credits (₹500) for 30 days. Openin
 
 Zerodha staff report that market-data endpoints have no separate daily or per-minute call quota. Requests sent too quickly can return HTTP 429. [Daily limits](https://kite.trade/forum/discussion/13397/rate-limits) · [Throttling](https://kite.trade/forum/discussion/15980/ratelimits-on-apis)
 
-## Capture the first chart session
-
-Run this from the same repository and Terminal on a trading weekday once the first candle closes at **09:20 IST** and before **15:30 IST**. Enter your app credentials at the hidden prompts and sign in to Kite in the browser. The earlier connection test kept its login in memory only.
-
-```sh
-python3 -m backend.app.kite_capture --watch
-```
-
-The pilot checks INFY, RELIANCE, TCS, HDFCBANK and ICICIBANK against the NSE equity list and unexpired NFO stock options seen in Kite’s instrument lists that day. Terminal reports the number matched and names any exclusions. These five stocks provide a small first test of feed coverage. [Kite instrument lists](https://kite.trade/docs/connect/v3/market-quotes/)
-
-Each round requests the session's completed five-minute **cash-stock** candles. A line such as `INFY 2/2` means both bars expected through the displayed cutoff were present. Each record has its bar end and the time the response was actually received. Repeated reads preserve later corrections and the original observation. A shorter count indicates missing bars. A later poll or same-day restart can pick up newly available data. [Kite historical candles](https://kite.trade/docs/connect/v3/historical/)
-
-Keep the Mac awake while capturing. Automatic collection stops by 15:30 IST. Press **Control-C** to stop early. Omit `--watch` for one capture during collection hours. Weekend and pre-open runs exit before login. The pilot uses regular weekday hours and does not maintain an exchange holiday or special-session calendar.
-
-The local SQLite file is `private-data/kite/cash-candles.sqlite`. Its `candle_observations` view contains the first version of each bar and subsequent price or volume revisions. The five-stock collector stores diagnostic receipts. Use the full-universe command below to populate the daily research dashboard.
-
 ## Daily full-universe chart scanner
 
 Open the **Research desk** and select **Open scanner login**. Sign in on this Mac using the hidden Terminal prompts and Kite's browser login. The login window opens at 06:00 IST on trading weekdays and closes at 15:30 IST. Premarket sign-in waits for the first completed candle at 09:20 IST. Use the following standalone command from the repository if you prefer Terminal.
 
 ```sh
-.venv/bin/python -m backend.app.kite_capture --universe --watch
+.venv/bin/python -m backend.app.session_scanner
 ```
 
-The collector joins the day's NSE equity instruments and unexpired NFO stock options. Each round requests the same five-minute cutoff for every matching stock. It checks the previous regular Nifty session, stock OHLC completeness and NSE corporate-action ex-dates. A rate-limited pool spaces historical requests by at least 0.37 seconds. At 250 stocks, request starts alone span about 92 seconds per round. Late or failed responses affect coverage and freshness in the UI. The original five-stock `--watch` command is a separate data-quality diagnostic.
+The collector joins the day's NSE equity instruments and unexpired NFO stock options. Each round requests the same five-minute cutoff for every matching stock. It checks the previous regular Nifty session, stock OHLC completeness and NSE corporate-action ex-dates. A rate-limited pool spaces historical requests by at least 0.37 seconds. At 250 stocks, request starts alone span about 92 seconds per round. Late or failed responses affect coverage and freshness in the UI. The older five-stock diagnostic can save candles. Use the session viewer for daily chart checks.
 
 The full-universe scanner uses continuous cash trading hours for the stock levels. On regular dates from 3 August through 4 December 2026, stocks in NSE's initial closing-auction regime had 72 five-minute continuous bars ending at 15:15 IST. Nifty's regular-session reference uses 75 bars. The dated cash security master establishes the prior day's stock-specific auction flag. Unknown evidence withholds the prior level. From 7 December the revised regular continuous session ends at 15:30. The collector fetches a separate previous-session request when it needs a reference and reuses the verified levels within the running session. The first collection can therefore take longer than subsequent rounds. [NSE closing-auction FAQ](https://nsearchives.nseindia.com/web/mediaattachment/2026-10/FAQs_on_Closing_Auction_Session_CAS_in_the_CM_and_changes_in_FO_Segment_ver3_20261023220345.pdf) · [Revised timetable](https://nsearchives.nseindia.com/web/mediaattachment/2026-11/FAQs_for_CM_and_FO_FOR_CAS_2.0_20261109152618.pdf)
 
-Research rankings start with twenty current-session closes at 10:55 IST. Earlier captures can update manual watches. Storage includes stock membership, actual receipt times, date, data-source checks and scoring version. The dashboard reads the last saved round without making additional calls to Kite. Keep the scanner Terminal open until the close. Another day needs a new login. To check dated membership alone, run `.venv/bin/python -m backend.app.kite_capture --sync-universe`.
+Use [Live moves & news](http://127.0.0.1:8000/desk#moves) first. On early sign-in, quotes from 09:15 are provisional. Completed candles start with the 09:20 cutoff. First 15 min needs the 09:30 close. The rolling comparison uses two closes 30 minutes apart, so the earliest endpoints are 09:20 and 09:50. [Chart shortlist](http://127.0.0.1:8000/desk#charts) can rank from the 10:55 cutoff. Each publication follows the cutoff by the time needed to complete that round.
+
+The foreground process holds the current cash prices, prior references and first-15-minute comparison in memory. The desk reads a local socket. It stores operational status and separately sourced sector and news data. It skips new broker price archives, saved watch checks and simulated trades. [Kite usage guidance and draft support request](../strategies/KITE_ACCESS.md)
+
+Leave the Mac awake. Press **Control+C** in **Start Chart Scanner.command** to stop early. Collection stops by 15:30 IST even if a request is blocked. The dashboard can stay open. On restart, enter the credentials at the hidden Terminal prompts again. An earlier saved report can reappear after shutdown. Check the date and price cutoff before interpreting it.

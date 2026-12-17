@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useSessionOnly } from '../analysis';
+import { useCallback, useState } from 'react';
 import { dateLabel, number, signed, time } from '../format';
 import { readFreshness, type Freshness as Block } from '../freshness';
 import AnalysisPanel from './AnalysisPanel';
 import { useLocalRequest } from '../useLocalRequest';
+import { getStrategyTests } from '../strategyTests';
+import StrategyComparison from './StrategyComparison';
+import EarningsContext from './EarningsContext';
 import desk from './ResearchDesk.module.css';
 import research from './StrategyResearch.module.css';
 import styles from './PaperTests.module.css';
@@ -164,7 +168,11 @@ function Sample({ data, prospective }: { data: Cohort; prospective: boolean }) {
 }
 
 export default function PaperTests() {
+  const sessionOnly = useSessionOnly();
   const { data: result, error, busy, refresh: retry } = useLocalRequest('Paper tests', getReport, true);
+  const { data: comparison, error: issue, busy: checking, refresh: reload } =
+    useLocalRequest('Strategy comparison', getStrategyTests, true);
+  const reloadBoth = useCallback(() => { retry(); reload(); }, [retry, reload]);
   return (
     <section className={styles.panel} aria-label="Paper tests">
       <header className={styles.header}>
@@ -173,8 +181,18 @@ export default function PaperTests() {
       </header>
       {error && <p role="alert" className={desk.error}>{error}</p>}
       {!result && !error && <p role="status">Loading the local paper test report…</p>}
+      {sessionOnly ? <p role="status">Paper tests are paused for this session. Only earlier saved results appear below.</p> :
+        <AnalysisPanel job="paper" label="Paper tests" block={result?.freshness} reload={reloadBoth}
+          note="Rechecks both the time-of-day comparison and the original Nifty and level tests against saved prices." />}
+      <EarningsContext />
+      {issue && <div role="alert" className={styles.header}>
+        <p className={desk.error}>{issue}</p>
+        <button className={desk.refresh} onClick={reload} disabled={checking}>Retry strategy comparison</button>
+      </div>}
+      {!comparison && !issue && <p role="status">Loading the strategy comparison…</p>}
+      {comparison && <StrategyComparison report={comparison} />}
       {result && <>
-        <AnalysisPanel job="paper" label="Paper tests" block={result.freshness} reload={retry} />
+        <h3>Nifty and level tests</h3>
         <p className={styles.stamp}>{result.as_of ? 'Updated ' + time(result.as_of, true) + ' IST' : 'Awaiting the first saved report'}
           {result.started_at && ' · Protocol started ' + time(result.started_at, true) + ' IST'} · {result.protocol_version}</p>
         <details className={styles.rules}>

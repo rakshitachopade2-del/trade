@@ -62,8 +62,11 @@ def manual_run(store, job, message):
 
 
 def source_scan(path, now):
+    from .session_scanner import current
     if now >= collection_deadline(now):
         raise HTTPException(409, "Analysis stopped for the day at 15:30 IST.")
+    if current(path.with_suffix(".session.sock")) is not None:
+        raise HTTPException(409, "Session-only charts update automatically. Saved price reviews, paper tests and ideas are paused.")
     scan = live.latest_scan(path, now)
     if scan.get("session_date") != now.date().isoformat():
         raise HTTPException(409, "Waiting for today’s first completed scan. Check the scanner login.")

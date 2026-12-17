@@ -57,6 +57,18 @@ it('keeps the selected tab’s worker in view while other workers are active', (
   expect(screen.getByRole('button', { name: 'Activity details' })).toHaveTextContent('1 active');
 });
 
+it('labels earlier paper records as paused while session charts are running', () => {
+  window.history.replaceState(null, '', '/desk#strategies/paper');
+  const paper: CollectorJob = { ...chart, id: 'paper', label: 'Paper tests', state: 'stale' };
+  worker.mockReturnValue({ data: { jobs: [{ ...chart, session_only: true }, paper], observed_at: now }, error: false });
+  render(<ActivityBar liveDesk />);
+  expect(screen.getByText('Paper tests · Paused')).toBeVisible();
+  expect(screen.getByText(/Last evaluated.*10:01 IST/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Activity details' }));
+  expect(screen.getByText('Paused')).toBeVisible();
+  expect(screen.getByText('In progress')).toBeVisible();
+});
+
 it('reports a lost collector connection without continuing to claim the previous run is active', () => {
   worker.mockReturnValue({ data: { jobs: [chart], observed_at: now }, error: true });
   page.mockReturnValue({ activeCount: 0, activeLabel: null, last: { label: 'Watch levels', outcome: 'error', finishedAt: now } });

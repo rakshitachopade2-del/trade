@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ResearchDesk from '../src/components/ResearchDesk';
+import { CollectorContext } from '../src/analysis';
 import { catalystFixture } from './catalystFixture';
 import { jsonResponse } from './fixtures';
 
@@ -108,6 +109,34 @@ function mockRoutes(chartPayload: unknown = waiting, earningsPayload: unknown = 
   return mock;
 }
 describe('daily desk', () => {
+  it('shows session-only charts without saved links, alert actions or manual price checks', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(asOf));
+    mockRoutes({ ...complete, session_only: true });
+    render(<ResearchDesk />);
+    expect(await screen.findByRole('heading', { name: 'TESTCO' })).toBeVisible();
+    expect(screen.getByText(/Prices update automatically/)).toHaveTextContent('Control+C');
+    expect(screen.queryByRole('button', { name: /Watch this level|Reanalyze price analysis/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reanalyze news & filings' })).toBeEnabled();
+    expect(screen.queryByRole('link', { name: /Review TESTCO|Link to this/ })).toBeNull();
+  });
+  it('avoids duplicate logins and explains unavailable tools while waiting for session prices', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(asOf));
+    mockRoutes({ ...waiting, session_only: true });
+    render(<CollectorContext.Provider value={{ error: false, data: { observed_at: asOf, jobs: [{
+      id: 'charts', label: 'Chart scan', state: 'waiting', session_only: true,
+      started_at: null, finished_at: null, next_at: null, detail: 'Waiting',
+    }] } }}><ResearchDesk /></CollectorContext.Provider>);
+    expect(await screen.findByText(/Complete the Kite sign-in/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Open scanner login' })).toBeNull();
+    const user = userEvent.setup();
+    for (const name of ['Stock review', 'Watch levels & alerts', 'Trade ideas']) {
+      await user.click(screen.getByRole('link', { name }));
+      expect(screen.getByRole('heading', { name })).toBeVisible();
+      expect(screen.getByText(/Saved stock reviews, alerts and trade ideas are paused/)).toBeVisible();
+    }
+  });
   it('preserves chart selection and open details through a slow poll, failure and retry', async () => {
     vi.useFakeTimers();
     const data = { ...complete, qualified: 2, ranked: [stock, { ...stock, symbol: 'OTHER', rank: 2 }] };

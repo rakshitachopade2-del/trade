@@ -18,6 +18,7 @@ from .stock_review import router as stock_review_router
 from .exchange_brief import router as earnings_router
 from .earnings_reaction_store import router as reactions_router
 from .paper_trial import router as paper_router
+from .strategy_tests import router as strategy_tests_router
 from .engine import replay
 from .history import router as history_router
 from .strategy_store import router as strategies_router
@@ -38,8 +39,18 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Trade research desk", version="0.1.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def private_workspace(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/workspace/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 for router in (history_router, alerts_router, tools_router, charts_router, earnings_router, strategies_router, reactions_router, paper_router, activity_router, ideas_router,
-               brief_router, reanalysis_router, stock_review_router):
+               brief_router, reanalysis_router, stock_review_router, strategy_tests_router):
     app.include_router(router)
 
 

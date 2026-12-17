@@ -1,0 +1,49 @@
+.trigger, .body, .missing {
+  display: block;
+  text-align: left;
+  color: #dce8ee;
+  font-family: inherit;
+  font-weight: 450;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.trigger {
+  border: none;
+  padding: 0 0 0 14px;
+  width: 100%;
+  cursor: pointer;
+  background: transparent;
+  margin-bottom: 5px;
+}
+.trigger::before { content: '▸'; color: #a4e3c8; float: left; margin-left: -14px; }
+.trigger[aria-expanded=true]::before { content: '▾'; }
+.trigger:hover strong, .trigger .update { color: #a4e3c8; }
+.trigger:focus-visible, .body summary:focus-visible { outline: 2px solid #a4e3c8; outline-offset: 2px; }
+.trigger strong, .body strong { font-weight: 600; }
+.trigger small, .body small, .missing { display: block; color: #b6c5ce; font-size: 12px; }
+.trigger .attention, .body .attention { color: #f4ce8b; }
+.body {
+  grid-column: 1 / -1;
+  border-left: 2px solid #425869;
+  padding-left: 13px;
+}
+.notes { margin: 10px 0; }
+.note + .note { margin-top: 10px; background: #16262a; }
+.note { background: #14212c; border-radius: 8px; padding: 12px 14px; }
+.note + .note > div > strong { color: #a4e3c8; }
+.note p { margin: 5px 0; }
+.note span { display: block; }
+.lead { margin: 8px 0; }
+.lead a, .checks summary { color: #b4e8ce; }
+.lead small:first-of-type { margin-top: 4px; }
+.checks { font-size: 12px; margin-top: 6px; }
+.checks summary { cursor: pointer; }
+.checks ul { margin: 5px 0; padding-left: 14px; }
+.checks li { margin: 5px 0; }
+@media (min-width: 740px) {
+  .notes, .note:only-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .note:only-child { grid-column: 1 / -1; }
+  .note:only-child .lead, .note + .note { margin-top: 0; }
+}

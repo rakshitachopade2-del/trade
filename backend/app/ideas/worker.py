@@ -111,10 +111,11 @@ def read_scan(now):
     return review_scan(scan) if scan.get("as_of") else scan
 
 
-def bars_for(symbol, since):
-    end = since + timedelta(days=30)
-    rows = candle_rows([symbol], since, end, ledger.now_ist())[symbol]
-    return [{"bar_start": r[0], "bar_end": r[1], "open": r[2], "high": r[3], "low": r[4], "close": r[5]} for r in rows]
+def bars_for(symbol, since, as_of):
+    end = min(since + timedelta(days=30), as_of)
+    rows = candle_rows([symbol], since, end, as_of)[symbol]
+    return [{"bar_start": r[0], "bar_end": r[1], "open": r[2], "high": r[3], "low": r[4], "close": r[5],
+             "volume": r[6], "available_at": r[7]} for r in rows]
 
 
 @dataclass

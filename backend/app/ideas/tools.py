@@ -32,11 +32,16 @@ def make_tools(*, scan, daily_bars, notices, store=None, cutoff):
                            "excess_pp": r.get("excess_pp")} for r in rows]}
 
     def daily_history(symbol, days=20):
-        rows = daily_bars.get(symbol, [])[-min(int(days), MAX_DAILY_ROWS):]
+        # In Python [-0:] returns the entire history.
+        if type(days) is not int or not 1 <= days <= MAX_DAILY_ROWS:
+            raise ValueError("Invalid daily history length.")
+        rows = daily_bars.get(symbol, [])[-days:]
         return {"source": "Daily bars used for this evidence pack",
                 "bars": [{**b, "date": b["date"].isoformat()} for b in rows]}
 
     def past_similar_moves(symbol, min_atr=2.0, follow_sessions=3):
+        if type(follow_sessions) is not int or follow_sessions < 1:
+            raise ValueError("Expected a positive follow-up interval.")
         bars = daily_bars.get(symbol, [])
         found = []
         for i in range(15, len(bars) - follow_sessions):

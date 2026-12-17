@@ -7,9 +7,25 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from backend.app.ideas import agent
+from backend.app.ideas.tools import make_tools
 from backend.tests.ideas_fixtures import at
 
 CUTOFF = at(11, 0)
+
+
+class HistoryToolTests(unittest.TestCase):
+    def test_synthetic_history_requests_cannot_bypass_row_limit_or_look_backwards(self):
+        history = [{"date": CUTOFF.date(), "index": i} for i in range(120)]
+        tools = make_tools(scan={}, daily_bars={"AAA": history}, notices=[], cutoff=CUTOFF)
+        daily = tools["daily_history"]
+        self.assertEqual(len(daily("AAA")["bars"]), 20)
+        self.assertEqual(daily("AAA", 60)["bars"][0]["index"], 60)
+        for days in (0, -1, False, True, 0.1, "0", 61):
+            with self.assertRaises(ValueError):
+                daily("AAA", days)
+        for interval in (0, -1, True, 1.5):
+            with self.assertRaises(ValueError):
+                tools["past_similar_moves"]("AAA", follow_sessions=interval)
 
 
 def pack(symbol="AAA", unknown=(), meetings=(), ban=False, sessions=("2026-12-07", "2026-12-08", "2026-12-09")):

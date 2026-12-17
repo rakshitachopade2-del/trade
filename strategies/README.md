@@ -1,5 +1,9 @@
 # What the Trade Research Desk does
 
+**Continuing the research?** Start with the [review procedure](RESEARCH_RUNBOOK.md) and the last dated [research checkpoint](RESEARCH_LOG.md). These explain how to reconstruct a decision, compare it with the alternatives and leave the next reviewer a verifiable record.
+
+**17 December 2026 · [Prior trend and earnings gaps](TREND_COMPARISON.md).** The historical comparison has 19 usable filings out of 24. Five rules were also checked on invented price paths. Neither study warrants a trade recommendation. The [daily scanner](KITE_ACCESS.md) now shows session prices and news without recording new prices or running paper trades. References below to archived reviews, alerts, paper scoring and Trade ideas describe saved-data features. They are paused for current session prices.
+
 Project snapshot dated **30 November 2026**, with stock review and scheduling updates on **14 December**. All market times in this folder are India Standard Time (IST).
 
 The Trade Research Desk is a private app for someone who manually trades options on individual Indian stocks. Before the session, it answers *which companies have quarterly results coming up?* During the session, it answers *which stock charts deserve my attention right now, and why?* The trader reads the evidence, decides whether there is a trade, and enters any order personally in the broker terminal.
@@ -7,6 +11,8 @@ The Trade Research Desk is a private app for someone who manually trades options
 The unit the desk ranks is **one chart of the underlying cash stock**. If a company has listed stock options at the time of a scan, its NSE equity chart can enter the screen. The roster changes over time. A place on the shortlist says nothing by itself about a particular option's strike, expiry, bid–ask spread or likely return. For a new AI conversation, attach this overview and the [strategy status and research prompt](STRATEGY_STATUS.md). Both files can be read without running the app.
 
 ## What a day with the desk looks like
+
+**16 December update** — [Opening moves and paper comparisons](OPENING_RESEARCH.md) explains the early snapshots, first 15 minutes, rolling comparison and nine paper strategies. It includes historical results and a matched test of whether the indicators improve the same support and resistance shortlist.
 
 The Quarterly results tab also includes **Historical reactions to quarterly results**. Explore eight reported quarters each for HDFC Bank, Infosys and TCS, with filed profit, price and benchmark changes, and timing. The [earnings study](EARNINGS_REACTIONS.md) includes the findings and a worked example.
 
@@ -43,7 +49,7 @@ Shortlisted stocks revisited their watched level more often than the other eligi
 | Broader context | The live desk checks NSE filings and two business news feeds for each displayed observation. A 30-minute move of at least 2 percentage points relative to Nifty with only routine news can enter manual review. Source gaps are displayed. Live moves includes dated broad-sector comparisons. Narrower peer matching and point-in-time fundamental scoring remain open. |
 | Trading outcomes | Human review time, useful alerts per session and missed opportunities still need prospective measurement. Estimating option returns would also need an explicit contract choice, timestamped tradable quotes, execution delay and costs. |
 
-The local paper trial now records observed shortlists before modeled entry and tracks 30-minute cash-stock outcomes, with matched directions, original news categories and two cost scenarios. [Paper trial and first results](PAPER_TESTS.md)
+The earlier local paper trial recorded observed shortlists before modeled entry and tracked 30-minute cash-stock outcomes, with matched directions, original news categories and two cost scenarios. [Paper trial and first results](PAPER_TESTS.md)
 
 ## Using this folder
 

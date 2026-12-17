@@ -1,5 +1,7 @@
 # Continue in local Codex
 
+For ongoing strategy reviews, start with the [review procedure](../strategies/RESEARCH_RUNBOOK.md) and the last dated [research checkpoint](../strategies/RESEARCH_LOG.md). The setup prompt below is for initial installation and synthetic replay.
+
 Open the intended repository in VS Code, then paste the following into Codex. This document is the explicit context handoff; a new local conversation is not assumed to know the Work chat.
 
 ---

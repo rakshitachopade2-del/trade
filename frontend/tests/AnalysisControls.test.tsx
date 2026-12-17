@@ -22,6 +22,16 @@ const scan = {
 beforeEach(() => { vi.setSystemTime(new Date(finished)); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
+it('keeps rolling sector and Nifty comparisons without session replay or review links', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ ...scan, session_only: true })));
+  render(<MovesAndNews />);
+  expect(await screen.findByText('TESTSECTOR')).toBeVisible();
+  expect(document.querySelector('a[href*="capture_at"], a[href*="#review/"]')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Nifty 50' }));
+  expect(screen.getByText('TESTINDEX')).toBeVisible();
+  expect(document.querySelector('a[href*="capture_at"], a[href*="#review/"]')).toBeNull();
+});
+
 it('ranks by sector, shows both gaps, and can switch to a different Nifty list without new requests', async () => {
   const get = vi.fn(async () => jsonResponse(scan));
   vi.stubGlobal('fetch', get);

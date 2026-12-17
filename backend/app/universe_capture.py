@@ -170,7 +170,8 @@ def market_context(feed, cutoff, evidence):
         return unknown_market()
 
 
-def run_round(feed, tokens, previous, priors, membership_seen, actions, path=DATABASE, previous_evidence=None):
+def run_round(feed, tokens, previous, priors, membership_seen, actions, path=DATABASE, previous_evidence=None,
+              *, publish=None):
     clock = now()
     deadline = collection_deadline(membership_seen)
     check_collection(deadline, clock)
@@ -231,9 +232,10 @@ def run_round(feed, tokens, previous, priors, membership_seen, actions, path=DAT
     observed = now()
     if observed.date() != cutoff.date():
         raise CheckError("The trading date changed. Restart the collector for the new session.")
-    snapshot = save_scan(path, cutoff, observed, previous, membership_seen, coverage, candidates, prices, receipts, actions,
-                         input_batches=batches, previous_evidence=previous_evidence, market_context=market, prior_levels=priors,
-                         reference_batches=reference_batches)
+    output = save_scan if publish is None else publish
+    snapshot = output(path, cutoff, observed, previous, membership_seen, coverage, candidates, prices, receipts, actions,
+                      input_batches=batches, previous_evidence=previous_evidence, market_context=market, prior_levels=priors,
+                      reference_batches=reference_batches)
     if feed.denied:
         raise CheckError("The Kite session expired during the scan. Sign in again to resume.")
     return snapshot, cutoff
@@ -267,7 +269,7 @@ def dated_cas_reference(day, tokens):
             "ineligible_members": sorted(record["ineligible_members"].intersection(tokens))}
 
 
-def collect_session(watch, sync_only, today, first, *, auth=None, phase=None):
+def collect_session(watch, sync_only, today, first, *, auth=None, phase=None, publish=None, preview=None):
     deadline = collection_deadline(today)
     if now() >= deadline:
         return 0
@@ -276,12 +278,14 @@ def collect_session(watch, sync_only, today, first, *, auth=None, phase=None):
             phase("waiting", "Waiting for Kite sign-in.")
         auth = interactive_authorization()
     clock = now()
-    if watch and not sync_only and clock < first:
+    # A late sign-in leaves too little time to prepare a separate preview.
+    prepare = first if first - clock < timedelta(seconds=30) else first - timedelta(minutes=5, seconds=30)
+    if watch and not sync_only and clock < prepare:
         if phase:
-            phase("waiting", "Signed in. Waiting for the first completed five-minute candle.", first)
-        print("Signed in. Waiting for the first regular five-minute candle at 09:20 IST.", flush=True)
-        while clock < first:
-            time.sleep(min(60, (first - clock).total_seconds()))
+            phase("waiting", "Signed in. Preparing for opening quotes.", prepare)
+        print("Signed in. Opening quotes from 09:15 IST, completed candles from 09:20.", flush=True)
+        while clock < prepare:
+            time.sleep(min(60, (prepare - clock).total_seconds()))
             clock = now()
     if clock.date() != today.date():
         raise CheckError("The date changed after sign-in. Restart to obtain today's instrument list.")
@@ -295,8 +299,9 @@ def collect_session(watch, sync_only, today, first, *, auth=None, phase=None):
         raise CheckError("The date changed during sign-in. Restart to obtain today's instrument list.")
     if not tokens:
         raise CheckError("No NSE cash equity matched a current stock option. Universe was not updated.")
-    save_membership(DATABASE, today.date(), observed, tokens)
-    print(f"Recorded {len(tokens)} option-eligible stock underlyings at {observed:%H:%M:%S} IST.", flush=True)
+    if publish is None:
+        save_membership(DATABASE, today.date(), observed, tokens)
+    print(f"Verified {len(tokens)} option-eligible stock underlyings at {observed:%H:%M:%S} IST.", flush=True)
     if sync_only:
         return 0
     if not ensure_sector_roster(DATABASE):
@@ -313,6 +318,18 @@ def collect_session(watch, sync_only, today, first, *, auth=None, phase=None):
     actions = None
     next_action_check = 0.0
     priors = {}
+    if watch and now() < first:
+        from .opening_quotes import capture
+
+        actions = action_symbols(today.date())
+        next_action_check = time.monotonic() + (3600 if actions["status"] == "checked" else 0)
+        if publish is None or preview is not None:
+            capture(DATABASE, auth, tokens, observed, actions, first, clock=now, sleep=time.sleep, phase=phase,
+                    emit=preview)
+        else:
+            if phase:
+                phase("waiting", "Signed in. Waiting for the first completed candle.", first)
+            time.sleep(max(0, (first - now()).total_seconds()))
     while now() < deadline:
         if phase:
             phase("running", "Collecting completed candles and ranking stock charts.")
@@ -339,7 +356,9 @@ def collect_session(watch, sync_only, today, first, *, auth=None, phase=None):
             else:
                 print("Prior cash-session eligibility unavailable. Prior levels are withheld.", flush=True)
                 next_cas_check = time.monotonic() + 900
-        snapshot, cutoff = run_round(feed, tokens, previous, priors, observed, actions, previous_evidence=evidence)
+        options = {} if publish is None else {"publish": publish}
+        snapshot, cutoff = run_round(feed, tokens, previous, priors, observed, actions,
+                                     previous_evidence=evidence, **options)
         print(f"{cutoff:%H:%M} IST | screened {snapshot['screened']}/{len(tokens)} | qualified {snapshot['qualified']}"
               f" | {snapshot['message']}", flush=True)
         if not watch or cutoff.time() == closing:

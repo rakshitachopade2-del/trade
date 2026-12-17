@@ -284,6 +284,27 @@
 .live {
   padding-bottom: 15px;
 }
+.quick {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 7px 0 15px;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.quick button {
+  padding: 3px 0;
+  background: none;
+  border: 0;
+  color: #a4e3c8;
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+.quick button:hover { text-decoration: underline; }
+.rankings:focus-visible { outline: 1px solid #78c7a6; outline-offset: 4px; }
 .live .bar {
   margin-bottom: 5px;
 }

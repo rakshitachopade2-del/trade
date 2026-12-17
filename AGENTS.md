@@ -10,6 +10,7 @@ Build a private Indian stock-options research assistant. The user makes every tr
 - No paid APIs, deployment, scheduled cloud work, or account connections without the user's corresponding instruction.
 
 ## Research integrity
+- For strategy evaluation and reconstruction, follow `strategies/RESEARCH_RUNBOOK.md`. Read the last dated entry in `strategies/RESEARCH_LOG.md` and append a sanitized checkpoint when the evidence, decision or blocker changes.
 - Synthetic fixtures must remain prominently labelled. No generated price or financial value may be presented as real market evidence.
 - Only information available at the chosen as-of timestamp may affect a calculation. Completed candles require their end time and availability time to be at or before as-of.
 - The universe is stocks with dated listed-options eligibility; Nifty and sectors are context. Eligibility is not contract liquidity.

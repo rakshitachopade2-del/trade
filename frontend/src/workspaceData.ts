@@ -28,6 +28,7 @@ export interface LiveCandidate extends CatalystRow {
   timeframes?: Timeframe[];
 }
 export interface Charts {
+  session_only?: boolean;
   state: 'waiting' | 'current' | 'stale' | 'closed' | 'partial';
   as_of: string | null;
   bar_end: string | null;
@@ -129,6 +130,8 @@ export async function getCharts(signal: AbortSignal, captureAt?: string | null, 
   const v = await read('charts' + captureQuery(captureAt, reviewAt), signal);
   if (
     !obj(v) ||
+    (v.session_only !== undefined && typeof v.session_only !== 'boolean') ||
+    (captureAt != null && v.session_only === true) ||
     !['waiting', 'current', 'stale', 'partial', 'closed'].includes(String(v.state)) ||
     !nullableStamp(v.as_of) ||
     !nullableStamp(v.bar_end) ||

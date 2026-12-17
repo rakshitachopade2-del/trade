@@ -1,3 +1,4 @@
+import { useSessionOnly } from '../analysis';
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { captureLink, pinnedCapture, pinnedReview } from '../captureLink';
@@ -140,19 +141,20 @@ function CollectorHelp({ launch }: { launch: boolean }) {
     <details className={styles.details}>
       <summary>Start the market scanner</summary>
       <p>
-        On a trading weekday, you can sign in from 06:00 IST. Collection begins after the first five-minute
-        candle closes at 09:20 IST. Ranking needs 20 completed candles. Automatic collection stops by 15:30 IST.
+        On a trading weekday, you can sign in from 06:00 IST. Live moves can show provisional quotes
+        from 09:15. The first five-minute candle closes at 09:20 IST. Chart ranking needs 20 completed
+        candles. Automatic collection stops by 15:30 IST.
       </p>
       {launch && <LaunchScanner />}
-      <code>python3 -m backend.app.kite_capture --universe --watch</code>
+      <code>"./scripts/Start Chart Scanner.command"</code>
       <p>
         Enter the API key and secret at the hidden Terminal prompts and sign in through Kite. Leave the Mac
-        awake during collection.
+        awake during collection. Prices stay in memory until the scanner stops.
       </p>
     </details>
   );
 }
-function ChartDetail({ stock, watch }: { stock: LiveCandidate; watch: (draft: Draft) => void }) {
+function ChartDetail({ stock, watch }: { stock: LiveCandidate; watch?: (draft: Draft) => void }) {
   return (
     <section className={styles.card} aria-label={stock.symbol + ' chart'}>
       <div className={styles.detailHeader}>
@@ -189,13 +191,13 @@ function ChartDetail({ stock, watch }: { stock: LiveCandidate; watch: (draft: Dr
         <p className={styles.meta}>
           Level from {date(stock.previous_session)} · Candle received {stamp(stock.available_at)}
         </p>
-        <button
+        {watch && <button
           onClick={() => watch({ symbol: stock.symbol, direction: stock.direction, price: stock.level })}
           className={styles.subButton}
         >
           Watch this level
-        </button>
-        <a className={styles.reviewLink} href={reviewLink(stock.symbol)}>Review {stock.symbol} →</a>
+        </button>}
+        {watch && <a className={styles.reviewLink} href={reviewLink(stock.symbol)}>Review {stock.symbol} →</a>}
       </div>
     </section>
   );
@@ -245,6 +247,7 @@ function EmptyChartMessage({ scan, afterCutoff }: { scan: Charts; afterCutoff: b
       <>
         <h3>{afterCutoff ? 'No saved market candles' : 'Waiting for market candles'}</h3>
         <p>{afterCutoff ? 'Scanner closed for today at 15:30 IST.' :
+          scan.session_only ? 'Complete the Kite sign-in in Terminal if prompted. The first scan will appear automatically.' :
           'The local collector checks stocks with listed options after each five-minute close.'}</p>
       </>
     );
@@ -271,6 +274,9 @@ function EmptyChartMessage({ scan, afterCutoff }: { scan: Charts; afterCutoff: b
             : 'The scanner had insufficient eligible price or reference data to run the ranking.'}
           {' '}Open “Scan coverage and rules” below for each stock’s status.
         </p>
+        {warming && scan.session_only && <a className={styles.secondaryLink} href="#moves">
+          See opening moves and sector gaps now
+        </a>}
       </>
     );
   }
@@ -284,12 +290,14 @@ function EmptyChartMessage({ scan, afterCutoff }: { scan: Charts; afterCutoff: b
 function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
   const pin = pinnedCapture();
   const reviewPin = pin !== null ? pinnedReview() : null;
-  const load = useCallback((signal: AbortSignal) => getCharts(signal, pin, reviewPin), [pin, reviewPin]);
+  const sessionActive = useSessionOnly() && pin === null;
+  const load = useCallback((signal: AbortSignal) => getCharts(signal, pin, reviewPin), [pin, reviewPin, sessionActive]);
   const feed = useDeskFeed('Chart shortlist', load, pin === null);
   const [selection, setSelection] = useState('');
   const d = feed.data;
   const afterCutoff = time(new Date().toISOString()) >= '15:30';
-  const canLaunch = pin === null && !afterCutoff;
+  const sessionOnly = sessionActive || d?.session_only === true;
+  const canLaunch = pin === null && !afterCutoff && !sessionOnly;
   const needsLogin = d?.state === 'waiting' || d?.freshness?.state === 'not_started';
   const reviewedAt = d?.ranked.find((row) => row.catalyst?.later_review)?.catalyst?.later_review?.as_of;
   const ranked = d?.ranked ?? [];
@@ -297,16 +305,16 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
   return (
     <section aria-label="Chart shortlist">
       <SectionTitle title="Intraday shortlist" {...feed} />
-      {pin === null && <PriceControls view="charts" block={d?.freshness} reload={feed.refresh} />}
+      {pin === null && <PriceControls view="charts" sessionOnly={sessionOnly} block={d?.freshness} reload={feed.refresh} />}
       {pin !== null ? (
         <p>
           Requested cutoff {time(pin, true)} IST · <a href="/desk#charts">Return to live</a>
         </p>
       ) : (
-        d?.as_of && <a href={captureLink(d.as_of, 'charts')}>Link to this scan</a>
+        !sessionOnly && d?.as_of && <a href={captureLink(d.as_of, 'charts')}>Link to this scan</a>
       )}
       {reviewPin !== null ? <p>Evidence cutoff {time(reviewPin, true)} IST</p> :
-        reviewedAt && d?.as_of && <p><a href={captureLink(d.as_of, 'charts', reviewedAt)}>Link to this review</a></p>}
+        !sessionOnly && reviewedAt && d?.as_of && <p><a href={captureLink(d.as_of, 'charts', reviewedAt)}>Link to this review</a></p>}
       {canLaunch && needsLogin && <LaunchScanner />}
       {d && feed.error && <p role="alert" className={styles.error}>{feed.error}</p>}
       {!d ? (
@@ -360,7 +368,7 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
                   ))}
                 </ol>
               </div>
-              <ChartDetail stock={stock} watch={watch} />
+              <ChartDetail stock={stock} watch={sessionOnly ? undefined : watch} />
             </div>
           ) : (
             <div className={styles.empty}>
@@ -377,7 +385,7 @@ function ChartsPanel({ watch }: { watch: (draft: Draft) => void }) {
           )}
           <div className={styles.tools}>
             <Coverage data={d} />
-            <CollectorHelp launch={canLaunch && !needsLogin} />
+            {!sessionOnly && <CollectorHelp launch={canLaunch && !needsLogin} />}
           </div>
         </>
       )}
@@ -451,6 +459,7 @@ function ExchangeCalendarCheck({ check, confirmedCount }: {
 }
 
 function EarningsPanel() {
+  const sessionOnly = useSessionOnly();
   const feed = useDeskFeed('Quarterly brief', getEarnings);
   const d = feed.data;
   const dates = [...new Set(d?.events.map((e) => e.event_date))].sort();
@@ -510,7 +519,7 @@ function EarningsPanel() {
                       <p>{e.title}</p>
                       <div className={styles.eventFoot}>
                         <SourceLink url={e.source_url}>{e.source}</SourceLink>
-                        <a href={reviewLink(e.symbol)}>Review {e.symbol} →</a>
+                        {!sessionOnly && <a href={reviewLink(e.symbol)}>Review {e.symbol} →</a>}
                         <span>First observed {stamp(e.available_at)}</span>
                         {e.published_at && <span>Notice published {stamp(e.published_at)}</span>}
                         {!e.published_at && e.reported_on && <span>Exchange report {date(e.reported_on)}</span>}
@@ -748,8 +757,10 @@ function AlertsPanel({ feed, draft }: { feed: AlertFeed; draft: Draft | null }) 
 export default function ResearchDesk() {
   const [panel, setPanel] = useState<Panel>(fromHash);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const sessionOnly = useSessionOnly() && pinnedCapture() === null;
+  const paused = sessionOnly && (panel === 'review' || panel === 'ideas' || panel === 'alerts');
   // Off-tab alert checks still deliver notifications; the activity strip describes the visible view.
-  const feed = useDeskFeed(panel === 'alerts' ? 'Watch levels and alerts' : null, getAlerts);
+  const feed = useDeskFeed(panel === 'alerts' && !paused ? 'Watch levels and alerts' : null, getAlerts, !sessionOnly);
   const [seen, setSeen] = useState<number | null>(null);
   const [notification, setNotification] = useState('');
   useEffect(() => {
@@ -841,7 +852,7 @@ export default function ResearchDesk() {
           ))}
         </nav>
         <div aria-live="polite">
-          {notification && (
+          {!sessionOnly && notification && (
             <div className={styles.notification}>
               <span>{notification}</span> <a href="#alerts">View alerts</a>
               <button
@@ -854,7 +865,15 @@ export default function ResearchDesk() {
             </div>
           )}
         </div>
-        {panel === 'charts' ? (
+        {paused ? (
+          <section className={styles.empty}>
+            <div>
+              <h2>{panels.find(item => item.id === panel)?.label}</h2>
+              <p>Prices are held for this session only. Saved stock reviews, alerts and trade ideas are paused.</p>
+              <a className={styles.secondaryLink} href="#moves">Open live moves &amp; news</a>
+            </div>
+          </section>
+        ) : panel === 'charts' ? (
           <ChartsPanel watch={watch} />
         ) : panel === 'moves' ? (
           <MovesAndNews />

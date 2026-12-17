@@ -122,9 +122,11 @@ def analysis_view(db, a):
 
 
 def scorecard(db):
-    outcomes = [json.loads(r["outcome"]) for r in db.execute("SELECT outcome FROM outcomes")]
+    version = (ledger.GRADING_VERSION,)
+    outcomes = [json.loads(r["outcome"]) for r in db.execute(
+        "SELECT outcome FROM outcomes WHERE grading_version=?", version)]
     compare = [{"ai": json.loads(r["ai"]), "rule": json.loads(r["rule"])}
-               for r in db.execute("SELECT ai, rule FROM comparisons")]
+               for r in db.execute("SELECT ai, rule FROM comparisons WHERE grading_version=?", version)]
     return ledger.scorecard(outcomes, compare)
 
 
@@ -163,13 +165,14 @@ def ideas_ledger(limit: int = 100):
         with ledger.read_only() as db:
             if db is None:
                 return {"ideas": [], "scorecard": ledger.scorecard([], [])}
-            rows = db.execute("""SELECT i.*, o.outcome, o.graded_at FROM ideas i LEFT JOIN outcomes o ON o.idea_id=i.id
+            rows = db.execute("""SELECT i.*, o.outcome, o.graded_at, o.grading_version FROM ideas i LEFT JOIN outcomes o ON o.idea_id=i.id
                 ORDER BY i.recorded_at DESC LIMIT ?""", (max(1, min(limit, 500)),)).fetchall()
             return {"ideas": [{"id": r["id"], "symbol": r["symbol"], "session": r["session"], "setup": r["setup"],
                                "direction": r["direction"], "recorded_at": r["recorded_at"],
                                "data_cutoff": r["data_cutoff"], "idea": loads(r["idea"]),
                                "status": "graded" if r["outcome"] else "open",
-                               "outcome": loads(r["outcome"]), "graded_at": r["graded_at"]} for r in rows],
+                               "outcome": loads(r["outcome"]), "graded_at": r["graded_at"],
+                               "grading_version": r["grading_version"]} for r in rows],
                     "scorecard": scorecard(db)}
     except (sqlite3.Error, OSError, ValueError):
         raise HTTPException(503, detail="The local ideas store could not be read.") from None

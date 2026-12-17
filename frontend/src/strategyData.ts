@@ -1,5 +1,6 @@
 import { captureQuery } from './captureLink';
 import { validCatalyst, type CatalystRow } from './catalystData';
+import type { OpeningNewsData } from './openingNews';
 import type { Candle, Cohort, Setup } from './historyData';
 import { readFreshness, type Freshness } from './freshness';
 
@@ -161,7 +162,47 @@ export type Outcomes = {
   window_start: string;
   window_end: string;
 } & Record<Method, PickOutcome | null>;
+export type OpeningPeriod = 'gap' | 'since_open' | 'first_15';
+export interface OpeningRow {
+  news?: OpeningNewsData | null;
+  symbol: string;
+  stock_return_pct: number;
+  sector: string | null;
+  sector_return_pct: number | null;
+  sector_excess_pp: number | null;
+  sector_peer_count: number;
+  start: string | null;
+  start_price: number;
+  end_price: number;
+  available_at: string;
+  quote_at?: string;
+  last_trade_at?: string;
+}
+export interface OpeningWindow {
+  evidence_at?: string | null;
+  status: 'available' | 'waiting' | 'unavailable';
+  message: string;
+  as_of: string | null;
+  start: string | null;
+  end: string | null;
+  total: number;
+  compared: number;
+  over_1pp: number;
+  sector_top: OpeningRow[];
+  stock_top: OpeningRow[];
+  sector_as_of: string | null;
+  sector_source: string;
+  sector_sha256: string | null;
+}
+export interface OpeningMoves {
+  preview?: boolean;
+  rule_version: string;
+  source: string;
+  windows: Record<OpeningPeriod, OpeningWindow>;
+}
 export interface LiveMoves {
+  session_only?: boolean;
+  opening?: OpeningMoves | null;
   sector_outliers?: Outlier[];
   sector_coverage?: {
     status: 'available' | 'partial' | 'unavailable';
@@ -466,6 +507,8 @@ export async function getLiveMoves(signal: AbortSignal, captureAt?: string | nul
   const v = await read('/api/workspace/relative-moves' + captureQuery(captureAt, reviewAt), signal);
   if (
     !obj(v) ||
+    (v.session_only !== undefined && typeof v.session_only !== 'boolean') ||
+    (captureAt != null && v.session_only === true) ||
     !['waiting', 'current', 'closed', 'stale', 'partial'].includes(String(v.state)) ||
     !(v.as_of === null || stamp(v.as_of)) ||
     (captureAt != null && v.as_of !== null && !(Date.parse(v.as_of) <= Date.parse(captureAt))) ||
@@ -502,7 +545,8 @@ export async function getLiveMoves(signal: AbortSignal, captureAt?: string | nul
   const observed = Date.parse(String(v.as_of));
   const cutoff = Date.parse(String(v.bar_end));
   const coverage = v.sector_coverage;
-  if (!validOutliers(v.market_outliers, cutoff, observed) ||
+  if ((v.opening != null && !validOpening(v.opening, cutoff, observed, captureAt)) ||
+      !validOutliers(v.market_outliers, cutoff, observed) ||
       !validOutliers(v.sector_outliers, cutoff, observed, true) ||
       (coverage !== undefined && (!obj(coverage) || !Array.isArray(v.sector_outliers) ||
         !['available', 'partial', 'unavailable'].includes(String(coverage.status)) ||
@@ -515,6 +559,45 @@ export async function getLiveMoves(signal: AbortSignal, captureAt?: string | nul
   }
   v.freshness = readFreshness(v.freshness);
   return v as unknown as LiveMoves;
+}
+
+function validOpening(value: unknown, cutoff: number, observed: number, pin?: string | null) {
+  if (!obj(value) || !text(value.rule_version) || !text(value.source) || !obj(value.windows) ||
+      !(value.preview === undefined || typeof value.preview === 'boolean')) return false;
+  const preview = value.preview === true;
+  const limit = preview ? (pin ? Date.parse(pin) : Date.now()) : observed;
+  const windows = value.windows;
+  return ['gap', 'since_open', 'first_15'].every(key => {
+    const w = windows[key];
+    if (!obj(w) || !['available', 'waiting', 'unavailable'].includes(String(w.status)) ||
+        !text(w.message) || !text(w.sector_source) || !(w.sector_sha256 === null || text(w.sector_sha256)) ||
+        !count(w.total) || !count(w.compared) || w.compared > w.total || !count(w.over_1pp) ||
+        w.over_1pp > w.compared || !Array.isArray(w.sector_top) || !Array.isArray(w.stock_top) ||
+        ![w.as_of, w.start, w.end, w.sector_as_of].every(t => t === null || stamp(t))) return false;
+    if (w.status !== 'available') return !w.total && !w.sector_top.length && !w.stock_top.length;
+    if (!w.total || !stamp(w.as_of) || !stamp(w.end) || !(Date.parse(w.as_of) <= limit) ||
+        !(Date.parse(w.end) <= (preview ? limit : cutoff)) || Date.parse(w.end) > Date.parse(w.as_of) ||
+        (preview && (key === 'first_15' || Date.parse(w.end) !== Date.parse(w.as_of))) ||
+        (key !== 'gap' && !stamp(w.start)) || (w.compared && !stamp(w.sector_as_of)) ||
+        (stamp(w.sector_as_of) && Date.parse(w.sector_as_of) > Date.parse(w.as_of))) return false;
+    const end = Date.parse(w.end), asOf = Date.parse(w.as_of);
+    if (stamp(w.start) && Date.parse(w.start) > end) return false;
+    function validRow(r: unknown, sector: boolean) {
+      return obj(r) && text(r.symbol) && num(r.stock_return_pct) &&
+        ((preview && key === 'gap' && r.start === null) ||
+          (stamp(r.start) && Date.parse(r.start) <= end)) && stamp(r.available_at) &&
+        Date.parse(r.available_at) >= end && Date.parse(r.available_at) <= asOf &&
+        (!preview || (stamp(r.last_trade_at) && stamp(r.quote_at) &&
+          Date.parse(r.last_trade_at) <= Date.parse(r.quote_at) && Date.parse(r.quote_at) <= asOf &&
+          asOf - Date.parse(r.last_trade_at) <= 30_000)) &&
+        num(r.start_price) && r.start_price > 0 && num(r.end_price) && r.end_price > 0 &&
+        count(r.sector_peer_count) && (r.sector === null || text(r.sector)) &&
+        (r.sector_peer_count >= 3 ? text(r.sector) && num(r.sector_return_pct) && num(r.sector_excess_pp)
+          : !sector && r.sector_return_pct === null && r.sector_excess_pp === null);
+    }
+    return w.stock_top.length === Math.min(5, w.total) && w.sector_top.length === Math.min(5, w.compared) &&
+      w.stock_top.every(r => validRow(r, false)) && w.sector_top.every(r => validRow(r, true));
+  });
 }
 
 function validOutliers(rows: unknown, cutoff: number, observed: number, sector = false) {

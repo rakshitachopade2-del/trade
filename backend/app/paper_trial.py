@@ -77,36 +77,37 @@ def open_ledger(path):
     return db
 
 
-def register(db, when):
-    definition = encode(PROTOCOL)
+def register(db, when, *, protocol=PROTOCOL):
+    definition = encode(protocol)
+    version = protocol["version"]
     digest = hashlib.sha256(definition.encode()).hexdigest()
     with db:
-        db.execute("INSERT OR IGNORE INTO protocols VALUES (?,?,?,?,NULL)", (VERSION, definition, digest, stamp(when)))
-    row = db.execute("SELECT * FROM protocols WHERE version=?", (VERSION,)).fetchone()
+        db.execute("INSERT OR IGNORE INTO protocols VALUES (?,?,?,?,NULL)", (version, definition, digest, stamp(when)))
+    row = db.execute("SELECT * FROM protocols WHERE version=?", (version,)).fetchone()
     if row["definition"] != definition or row["sha256"] != digest:
         raise ValueError("The stored paper protocol differs from this version.")
     return row
 
 
-def save_signals(db, signals, now):
+def save_signals(db, signals, now, *, version=VERSION):
     with db:
         db.executemany("""INSERT OR IGNORE INTO paper_signals
             (version,session,family,symbol,scan_as_of,entry_at,signal) VALUES (?,?,?,?,?,?,?)""",
-                       [(VERSION, s["session"], s["family"], s["symbol"], s["scan_as_of"],
+                       [(version, s["session"], s["family"], s["symbol"], s["scan_as_of"],
                          stamp(entry_at(s["scan_as_of"])), encode(s)) for s in signals])
     # Read the clock after commit. On recovery this remains a conservative upper bound on first durable storage.
     confirmed = stamp(now())
     with db:
-        db.execute("UPDATE paper_signals SET frozen_at=? WHERE version=? AND frozen_at IS NULL", (confirmed, VERSION))
+        db.execute("UPDATE paper_signals SET frozen_at=? WHERE version=? AND frozen_at IS NULL", (confirmed, version))
 
 
-def score_saved(db, cash, through, *, check_time=None):
+def score_saved(db, cash, through, *, check_time=None, version=VERSION):
     evaluated = stamp(through)
     with db:
         candidates = db.execute("""SELECT rowid, signal FROM paper_signals WHERE version=? AND frozen_at IS NOT NULL AND scan_as_of<=?
             AND (outcome_as_of IS NULL OR outcome_as_of < ?)
             AND (outcome IS NULL OR json_extract(outcome,'$.status') IN ('pending','missing'))
-            ORDER BY session,scan_as_of,family,symbol""", (VERSION, evaluated, evaluated)).fetchall()
+            ORDER BY session,scan_as_of,family,symbol""", (version, evaluated, evaluated)).fetchall()
         for row in candidates:
             if check_time:
                 check_time()
@@ -118,7 +119,7 @@ def score_saved(db, cash, through, *, check_time=None):
         if check_time:
             check_time()
         db.execute("UPDATE protocols SET as_of=? WHERE version=? AND (as_of IS NULL OR as_of<?)",
-                   (evaluated, VERSION, evaluated))
+                   (evaluated, version, evaluated))
 
 
 def run_once(cash_path=DATABASE, news_path=None, ledger_path=LEDGER, *, now=clock, deadline=None):
@@ -130,6 +131,8 @@ def run_once(cash_path=DATABASE, news_path=None, ledger_path=LEDGER, *, now=cloc
 
 
 def evaluate(cash_path, news_path, ledger_path, now, deadline):
+    from .strategy_tests import evaluate_strategies
+
     def check_time():
         if deadline:
             check_collection(deadline, now())
@@ -164,6 +167,7 @@ def evaluate(cash_path, news_path, ledger_path, now, deadline):
                        ON CONFLICT(version,session) DO UPDATE SET published_at=max(published_at,excluded.published_at)""",
                                    (VERSION, day, newest))
             score_saved(ledger, cash, through, check_time=check_time)
+            evaluate_strategies(cash, cash_path, ledger_path, through, now, check_time)
 
 
 def metric(method, values, kind=None, coverage=None):

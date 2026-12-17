@@ -114,9 +114,8 @@ def run(args):
         if args.universe or args.sync_universe:
             from .universe_capture import run_universe
             if args.universe and args.watch:
-                from .catalyst_watch import watch_with_scanner
-                with watch_with_scanner():
-                    return run_universe(True, False)
+                from .session_scanner import run as run_session
+                return run_session()
             return run_universe(args.watch, args.sync_universe)
         return collect(args.watch)
     except CheckError as exc:

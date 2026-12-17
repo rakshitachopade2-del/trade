@@ -7,6 +7,10 @@ export const CollectorContext = createContext<ReturnType<typeof useCollectorActi
 export const settingsChanged = 'desk-model-changed';
 export const statusChanged = 'desk-status-changed';
 
+export function useSessionOnly() {
+  return useContext(CollectorContext)?.data?.jobs.some(job => job.id === 'charts' && job.session_only) ?? false;
+}
+
 interface ActionState {
   running: boolean;
   requested: number;
