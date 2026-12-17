@@ -31,6 +31,7 @@ import { useDeskFeed } from '../workspaceData';
 import ArchiveChart from './ArchiveChart';
 import TimeframeEvidence from './TimeframeEvidence';
 import PaperTests from './PaperTests';
+import BlindReview from './BlindReview';
 import MoveWindows from './MoveWindows';
 import { NewsControls, PriceControls } from './AnalysisPanel';
 import { reviewLink } from '../stockReviewData';
@@ -43,11 +44,12 @@ const views = {
   levels: 'Support & resistance',
   relative: 'Relative moves',
   paper: 'Paper tests',
+  blind: 'Blind review',
 };
 type View = keyof typeof views;
 const viewFromHash = (): View => {
   const id = window.location.hash.split('/')[1];
-  return id === 'levels' || id === 'relative' || id === 'paper' ? id : 'overall';
+  return id === 'levels' || id === 'relative' || id === 'paper' || id === 'blind' ? id : 'overall';
 };
 const money = (n: number) => '₹' + number(n);
 const period = (run: Run) => dateLabel(run.evaluation_start) + ' – ' + dateLabel(run.evaluation_end);
@@ -976,7 +978,7 @@ function SavedStudy({ data, view }: { data: Catalogue; view: View }) {
     </>
   );
 }
-function ArchivedStudies({ view }: { view: Exclude<View, 'paper'> }) {
+function ArchivedStudies({ view }: { view: Exclude<View, 'paper' | 'blind'> }) {
   const state = useArchiveRequest('Strategy catalogue', getCatalogue);
   return (
     <>
@@ -999,7 +1001,7 @@ export default function StrategyResearch() {
     <section className={styles.strategy} aria-label="Strategy research">
       <div className={styles.intro}>
         <h2>Strategy research</h2>
-        {view !== 'paper' && <p>
+        {view !== 'paper' && view !== 'blind' && <p>
           Compare the same archived stock scans across two rules. Explore a shortlist before revealing what
           happened.
         </p>}
@@ -1011,7 +1013,8 @@ export default function StrategyResearch() {
           </a>
         ))}
       </nav>
-      {view === 'paper' ? <PaperTests /> : <><FrozenStudy /><ArchivedStudies view={view} /></>}
+      {view === 'blind' ? <BlindReview /> :
+        view === 'paper' ? <PaperTests /> : <><FrozenStudy /><ArchivedStudies view={view} /></>}
     </section>
   );
 }

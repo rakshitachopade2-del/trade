@@ -71,3 +71,22 @@ for bp in (5, 10):
     print(bp, "bp, groups below zero", sum(m[f"mean_net_{bp}bp_pct"] < 0 for m in rows))
 PY
 ```
+
+## 2026-12-17 10:29 IST — blind-chart-review-v1
+
+**Decision — ready for the owner's first usability review.** No new market evidence, trade, or human review was recorded. The automated clicks checked the software only. The live ranking, price scanner and sealed sector experiment are unchanged.
+
+**Question.** Can the owner find charts worth further inspection faster with the desk's current ordering than with exact distance to the previous high or low alone? This is a subjective attention test. The result says nothing about the later direction of a stock.
+
+**Procedure**
+
+1. Open [Strategy research → Blind review](http://127.0.0.1:8000/desk#strategies/blind). Use a single tab in the same browser. Before starting, decide what would make a chart worth a second look. Apply that same standard throughout.
+2. Start a round. Inspect the five miniature charts, open at least one and rate each chart you open. A chart left unopened counts separately from a pass. Revisiting it counts as one open. Decisions can change until the round is locked. The timer includes reading the list and making decisions. Pause before an interruption. Switching away from a visible browser tab also pauses the timer.
+3. Lock each round. The comparison appears only after all four rounds. Record active seconds, distinct charts opened, worth a look, passed and unopened for each method. A faster list with fewer useful finds is a trade-off. If the counts are similar, review whether fewer unwanted charts were opened. No single result qualifies a rule.
+4. The first review stays in this browser's local storage under `trade:blind-chart-review-v1` if storage is available. Avoid clearing site data mid-test. Use **Save results as JSON** to export a private copy. Keep individual responses out of Git. A practice run switches the assignment on familiar charts and is excluded from first-attempt evidence.
+
+**Design and limits.** The [offline generator](../backend/app/review_fixtures.py) uses the [actual ranking functions](../backend/app/chart_patterns.py) on 32 invented shares, eight per round. The fictional clock is 30 October 2026 at 10:56 IST. All twenty five-minute closes per share were available before this cutoff. Each method ranks the same eligible pool. Both five-name lists share three names in each pool. Only one list per pool is shown to avoid repeated recognition. The order is randomly chosen between ABBA and BAAB so each method appears once in the first half and once in the second. The desk uses distance buckets, Bollinger and RSI confirmations, then exact distance. The baseline uses exact distance alone. Both break ties by symbol.
+
+There are only two different pools per displayed method, with ten names shown per method. Differences in the charts, fatigue, time spent distracted on an open tab and personal preferences can explain the result. The browser hides method labels during review. Someone inspecting the source or inferring the rule from prices could identify the assignment. The fixture deliberately makes the lists differ and has no future bars, outcome labels, brokerage data, model calls or paper entries. The owner’s result has **not yet been observed**.
+
+**Next action.** If the owner provides a first-attempt result, check version, synthetic source, four assignments, round lists, distinct opens, votes and totals against the fixture before interpreting it. Record only a permitted, sanitized summary. If none is available, leave usability unknown. A useful independent follow-up is to predefine a balanced second set of unseen examples with the opposite assignment and a fixed review budget. Keep the separate market study paused until the evidence requirements in the preceding checkpoint are met.

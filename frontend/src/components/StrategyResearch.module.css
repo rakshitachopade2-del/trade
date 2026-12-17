@@ -33,7 +33,7 @@
   background: #101a25;
   border: 1px solid #314250;
   border-radius: 7px;
-  margin-bottom: 18px;
+  margin: 14px 0 18px;
 }
 .methods a {
   display: inline-flex;

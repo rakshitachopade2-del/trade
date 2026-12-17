@@ -2,6 +2,8 @@
 
 **Continuing the research?** Start with the [review procedure](RESEARCH_RUNBOOK.md) and the last dated [research checkpoint](RESEARCH_LOG.md). These explain how to reconstruct a decision, compare it with the alternatives and leave the next reviewer a verifiable record.
 
+**Try [Blind review](http://127.0.0.1:8000/desk#strategies/blind)** for a four-round test of which list helps you find charts worth a second look. It uses only fictional stocks. See the [procedure and limits](RESEARCH_LOG.md#2026-12-17-1029-ist--blind-chart-review-v1).
+
 **17 December 2026 · [Prior trend and earnings gaps](TREND_COMPARISON.md).** The historical comparison has 19 usable filings out of 24. Five rules were also checked on invented price paths. Neither study warrants a trade recommendation. The [daily scanner](KITE_ACCESS.md) now shows session prices and news without recording new prices or running paper trades. References below to archived reviews, alerts, paper scoring and Trade ideas describe saved-data features. They are paused for current session prices.
 
 Project snapshot dated **30 November 2026**, with stock review and scheduling updates on **14 December**. All market times in this folder are India Standard Time (IST).

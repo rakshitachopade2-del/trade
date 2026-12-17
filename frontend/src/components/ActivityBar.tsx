@@ -66,6 +66,7 @@ function preferredJob() {
   if (panel === '#earnings') return 'earnings';
   if (panel === '#moves' || window.location.hash === '#strategies/relative/live') return 'charts';
   if (panel === '#ideas') return 'ideas';
+  if (panel === '#strategies' && method === 'blind') return 'blind';
   if (panel === '#strategies') return method === 'paper' ? 'paper' : null;  // Frozen studies have no live job.
   return 'charts';
 }
@@ -98,11 +99,12 @@ function DeskActivity({ data, error }: ReturnType<typeof useCollectorActivity>) 
   const sessionOnly = jobs.some(j => j.id === 'charts' && j.session_only);
   const paused = (j: CollectorJob) => sessionOnly && (j.id === 'paper' || j.id === 'ideas')
     && ['unknown', 'complete', 'stale', 'partial'].includes(j.state);
-  const frozen = preferred === null;
+  const frozen = preferred === null || preferred === 'blind';
   const job = frozen ? undefined : jobs.find(job => job.id === preferred) || jobs[0];
   const otherRunning = error ? 0 : jobs.filter(j => j.id !== job?.id && j.state === 'running').length;
   let summary = 'Checking research activity…';
-  if (frozen) summary = 'Historical study · frozen dataset';
+  if (preferred === 'blind') summary = 'Blind review · synthetic charts';
+  else if (frozen) summary = 'Historical study · frozen dataset';
   else if (error) summary = 'Research status unavailable';
   else if (job && paused(job)) summary = job.label + ' · Paused';
   else if (job) {
